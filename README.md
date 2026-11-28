@@ -17,7 +17,7 @@ Multi-tenant workflow automation with human approval gates, role-based access, a
 
 ## Not built yet
 
-- The AI agent step has never called the real Groq API. It is tested only against a scripted fake model and a local stub server. Without `GROQ_API_KEY`, an agent step fails with a clear message.
+- The AI agent step was checked against the real Groq API (`openai/gpt-oss-120b`) in a manual smoke test: token usage, a tool call and its round trip. One agent run also completed on the live site. This is not an automated test. Rate-limit (429) handling and the free-tier limit of 8,000 tokens per minute have not been exercised against the real service. Without `GROQ_API_KEY`, an agent step fails with a clear message.
 - API keys (the table exists, there is no code), rate limiting, an audit log viewer, and a replay button for failed steps.
 - The OWNER role is never assigned: Clerk `org:admin` maps to ADMIN, everything else to MEMBER.
 - No outbox: a crash between committing a run and queueing its event can leave a run PENDING.
