@@ -64,7 +64,7 @@ GRANT SELECT, INSERT ON TABLE audit_log TO app_user;
 Test scripts live in `apps/web/scripts` and `packages/db/scripts`.
 
 - Full chain (needs the dev stack and about 7 runs of quota), from the repo root: `pnpm run verify-stack verify`. One complete run: 17 scripts, 404 checks passed, 0 failed (an 18th script, `verify-agent-run`, skips itself when `GROQ_API_KEY` is set, because it would call a real model). An earlier run stopped on a Prisma `P2028` transaction-start timeout; it was not reproduced, and the cause is not established.
-- Database-only subset, in `apps/web`: `pnpm run verify-fast` (346 checks passed in the last run).
+- Database-only subset, in `apps/web`: `pnpm run verify-fast` (348 checks passed in the last run).
 - Permission model, in `packages/db`: `pnpm run verify-permissions` (31 checks). On the live database it passes. The role SQL above and the 8 migrations were also run on a throwaway local Postgres 17 with two seeded tenants, where all 31 checks passed. That was not run on Supabase from scratch.
 - CI runs only the tests that need no database, plus typecheck, lint and build. The database tests are not run in CI.
 

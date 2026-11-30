@@ -45,6 +45,12 @@ Each claim below says which test covers it. "Not proved" lists what is not cover
 - Proved by: `verify-agent-logic` against a scripted fake model.
 - Not proved: resistance to prompt injection was not tested against a real model. The real Groq API was called only in a manual smoke test and one live run, with harmless input.
 
+### AI provider limits
+
+- Claim: when the AI provider answers 429 with a numeric `retry-after`, the step waits that long and retries. A wait longer than two minutes, a 413 (one request over the token limit) and a rejected key or missing model are permanent and never retried. No message contains the provider's response body.
+- Proved by: `verify-groq-adapter` against a local stub server.
+- Not proved: real Groq was seen once to send 429 with `retry-after: 2` for the per-minute request limit, and 413 with `retry-after: 9` for a single request over the 8000 tokens-per-minute limit (manual script, not in the repo). Not seen: a 429 from the per-minute token bucket filled by many small requests, or from the daily token limit, so what `retry-after` Groq sends there is unknown. The wait and retry through Inngest was not watched end to end. The agent's token cap is checked after each model call, so a single call can pass it.
+
 ### Error messages
 
 - Claim: in production, an unexpected server error shows a generic message with a reference, and the real error stays in the server log. A failed step stores only messages the app wrote itself.
