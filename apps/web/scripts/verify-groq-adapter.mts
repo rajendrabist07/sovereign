@@ -246,6 +246,16 @@ try {
     "a missing model is permanent and named as such",
     missing?.retryable === false && missing.message === "The AI model was not found"
   );
+  stub.use((_req, res) => reply(res, 413, { error: { message: "Request too large SECRET-BODY-TEXT" } }, { "retry-after": "9" }));
+  const tooLarge = await failure(client().complete(request));
+  check(
+    "a request over the token limit is permanent, whatever retry-after says",
+    tooLarge?.retryable === false && tooLarge.retryAfterMs === null
+  );
+  check(
+    "a too-large request has its own safe message",
+    tooLarge?.message === "The request was too large for the AI provider's limit" && !tooLarge.message.includes("SECRET-BODY-TEXT")
+  );
   stub.use((_req, res) => reply(res, 400, { error: { message: "bad request SECRET-BODY-TEXT" } }));
   const bad = await failure(client().complete(request));
   check(

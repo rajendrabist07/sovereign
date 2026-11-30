@@ -96,6 +96,10 @@ function classify(status: number, retryAfterMs: number | null): LlmProviderError
       retryAfterMs: retryAfterMs ?? DEFAULT_RETRY_WAIT_MS
     });
   }
+  if (status === 413) {
+    // Groq also sends retry-after here, but the request itself is over the limit, so waiting cannot help.
+    return new LlmProviderError("The request was too large for the AI provider's limit", { retryable: false });
+  }
   if (status === 408 || status >= 500) {
     return new LlmProviderError("The AI provider had a problem, try again", { retryable: true });
   }
