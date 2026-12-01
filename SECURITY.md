@@ -47,9 +47,9 @@ Each claim below says which test covers it. "Not proved" lists what is not cover
 
 ### AI provider limits
 
-- Claim: when the AI provider answers 429 with a numeric `retry-after`, the step waits that long and retries. A wait longer than two minutes, a 413 (one request over the token limit) and a rejected key or missing model are permanent and never retried. No message contains the provider's response body.
+- Claim: when the AI provider answers 429 with a numeric `retry-after`, the step waits that long and retries. A wait longer than two minutes, a 413 (one request over the token limit) and a rejected key or missing model are permanent and never retried. An answer cut off by the output limit (`finish_reason: length`) fails at once with a clear message, without a retry. No message contains the provider's response body.
 - Proved by: `verify-groq-adapter` against a local stub server.
-- Not proved: real Groq was seen once to send 429 with `retry-after: 2` for the per-minute request limit, and 413 with `retry-after: 9` for a single request over the 8000 tokens-per-minute limit (manual script, not in the repo). Not seen: a 429 from the per-minute token bucket filled by many small requests, or from the daily token limit, so what `retry-after` Groq sends there is unknown. The wait and retry through Inngest was not watched end to end. The agent's token cap is checked after each model call, so a single call can pass it.
+- Not proved: real Groq was seen once to send 429 with `retry-after: 2` for the per-minute request limit, and 413 with `retry-after: 9` for a single request over the 8000 tokens-per-minute limit (manual script, not in the repo). Not seen: a 429 from the per-minute token bucket filled by many small requests, or from the daily token limit, so what `retry-after` Groq sends there is unknown. The wait and retry through Inngest was not watched end to end. Real Groq counts reasoning tokens inside `max_tokens`: with a limit of 16 and of 40 it answered 200 with `finish_reason: length` and an empty answer (small prompt, manual script). With the default limit of 1024 a one-line question used 41 to 53 reasoning tokens; larger tasks were not measured. A cut-off answer that comes together with tool calls is not handled or tested. The agent's token cap is checked after each model call, so a single call can pass it.
 
 ### Error messages
 
