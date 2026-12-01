@@ -83,8 +83,10 @@ export const runRequestedEventSchema = z.object({
   tenantId: z.string().min(1)
 });
 
-// Monthly run limits per plan. Unknown plans fall back to the most
+// Monthly run and token limits per plan. Unknown plans fall back to the most
 // restrictive one (free), never to an unlimited default.
+// The token numbers are guesses. They are per organisation and do not protect
+// the shared AI provider key, whose own limit is per day (see README).
 export const PLAN_LIMITS = {
   free: { runsPerMonth: 100, tokensPerMonth: 100_000 },
   pro: { runsPerMonth: 5000, tokensPerMonth: 2_000_000 }

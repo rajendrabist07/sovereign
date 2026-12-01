@@ -72,6 +72,8 @@ Test scripts live in `apps/web/scripts` and `packages/db/scripts`.
 
 Free-tier limits apply (Inngest executions, Supabase storage, Groq rate limits). The error masking for unexpected server errors is covered by unit tests but has not been triggered on the live site.
 
+Two separate token limits exist. Each organisation has a monthly plan limit (`PLAN_LIMITS` in `packages/shared`: 100,000 tokens for free); that number is a guess, not derived from any measurement. Separately, all organisations share one Groq API key, and Groq's free plan allows `openai/gpt-oss-120b` 30 requests per minute, 1,000 per day, 8,000 tokens per minute and 200,000 tokens per day (read on the Groq limits page). The plan limit does not stop the shared Groq daily limit from running out; a daily 429 would fail agent steps for every organisation. What Groq sends in that case was not observed.
+
 ## License
 
 TBD.
