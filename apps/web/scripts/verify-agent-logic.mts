@@ -12,7 +12,7 @@ function check(label: string, ok: boolean) {
 
 // A scripted model: returns the prepared responses in order and records what
 // it was asked, so tests can inspect exactly what the executor sent.
-type Scripted = { content?: string | null; toolCalls?: ToolCall[]; tokens?: number };
+type Scripted = { content?: string | null; toolCalls?: ToolCall[]; tokens?: number; finishReason?: string };
 
 function scriptedLlm(script: Scripted[]) {
   const requests: LlmRequest[] = [];
@@ -27,6 +27,7 @@ function scriptedLlm(script: Scripted[]) {
       return {
         content: next.content ?? null,
         toolCalls: next.toolCalls ?? [],
+        ...(next.finishReason ? { finishReason: next.finishReason } : {}),
         usage: { promptTokens: tokens - completion, completionTokens: completion }
       };
     }
@@ -298,6 +299,21 @@ const asLabel = { format: "json" as const, schema: label, description: 'Example:
   const { llm } = scriptedLlm([{ content: "   " }, { content: "ok" }]);
   const result = await runAgent({ llm, task: "x" });
   check("an empty answer is retried once", result.output === "ok" && result.iterations === 2);
+}
+{
+  const { llm, requests } = scriptedLlm([
+    { content: "The change is", finishReason: "length" },
+    { content: "should never be asked" }
+  ]);
+  const error = await failureOf(runAgent({ llm, task: "x" }));
+  check(
+    "an answer cut off by the output limit fails at once, with no retry",
+    error?.kind === "OUTPUT_INVALID" && requests.length === 1 && error.tokensUsed === 100
+  );
+  check(
+    "the cut-off message says what happened",
+    error?.message === "The AI model ran out of output space before it finished its answer"
+  );
 }
 {
   const { llm } = scriptedLlm([{ content: "x".repeat(4001) }, { content: "x".repeat(4001) }]);

@@ -225,6 +225,16 @@ export async function runAgent(options: {
       );
     }
 
+    if (response.toolCalls.length === 0 && response.finishReason === "length") {
+      // The model spent its output space (reasoning included) before it finished.
+      // Asking again would hit the same limit, so fail now instead of paying twice.
+      throw new AgentError(
+        "OUTPUT_INVALID",
+        "The AI model ran out of output space before it finished its answer",
+        { tokensUsed, toolCalls }
+      );
+    }
+
     if (response.toolCalls.length === 0) {
       const parsed = parseAnswer(response.content, answer);
       if (parsed.ok) {

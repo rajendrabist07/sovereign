@@ -36,6 +36,7 @@ const responseSchema = z.object({
   choices: z
     .array(
       z.object({
+        finish_reason: z.string().nullable().optional(),
         message: z.object({
           content: z.string().nullable().optional(),
           tool_calls: z
@@ -214,13 +215,15 @@ export function createGroqClient(options: GroqOptions): LlmClient {
         throw new LlmProviderError(MSG_UNREADABLE, { retryable: true });
       }
       const parsed = responseSchema.safeParse(json);
-      const message = parsed.success ? parsed.data.choices[0]?.message : undefined;
+      const choice = parsed.success ? parsed.data.choices[0] : undefined;
+      const message = choice?.message;
       if (!parsed.success || !message) {
         throw new LlmProviderError(MSG_UNREADABLE, { retryable: true });
       }
 
       return {
         content: message.content ?? null,
+        finishReason: choice?.finish_reason ?? null,
         toolCalls: (message.tool_calls ?? []).map((call) => ({
           id: call.id,
           name: call.function.name,

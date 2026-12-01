@@ -26,6 +26,8 @@ export type LlmRequest = { messages: ChatMessage[]; tools: ToolSpec[] };
 export type LlmResponse = {
   content: string | null;
   toolCalls: ToolCall[];
+  /** Why the model stopped. "length" means it ran out of output space. */
+  finishReason?: string | null;
   usage: { promptTokens: number; completionTokens: number };
 };
 

@@ -70,8 +70,12 @@ function reply(res: ServerResponse, status: number, body: unknown, headers: Reco
   res.writeHead(status, { "content-type": "application/json", ...headers });
   res.end(typeof body === "string" ? body : JSON.stringify(body));
 }
-const completion = (message: object, usage = { prompt_tokens: 80, completion_tokens: 20 }) => ({
-  choices: [{ message }],
+const completion = (
+  message: object,
+  usage = { prompt_tokens: 80, completion_tokens: 20 },
+  finishReason?: string
+) => ({
+  choices: [{ message, ...(finishReason ? { finish_reason: finishReason } : {}) }],
   usage
 });
 
@@ -194,6 +198,11 @@ try {
       withCall.toolCalls[0].name === "lookup" &&
       withCall.toolCalls[0].arguments === '{"limit":3}'
   );
+  stub.use((_req, res) => reply(res, 200, completion({ content: "" }, undefined, "length")));
+  const cutOff = await client().complete(request);
+  check("a finish_reason of length is passed on", cutOff.finishReason === "length");
+  stub.use((_req, res) => reply(res, 200, completion({ content: "Hello" })));
+  check("no finish_reason is passed on as absent", (await client().complete(request)).finishReason == null);
   stub.use((_req, res) => reply(res, 200, completion({})));
   check("a message with no content is returned as null", (await client().complete(request)).content === null);
 
