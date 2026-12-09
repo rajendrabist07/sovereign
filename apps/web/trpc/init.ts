@@ -20,6 +20,22 @@ type AfterCommit = (fn: () => Promise<void>) => void;
 /** A guess, not a measurement: per organisation and user, per minute. */
 const TRPC_RATE_RULE: RateRule = { limit: 120, windowMs: 60_000 };
 
+/** A second, stricter counter for calls that cost real money. Also a guess. */
+type ExtraLimit = { prefix: string; rule: RateRule; what: string };
+const RUN_START_LIMIT: ExtraLimit = {
+  prefix: "run-start",
+  rule: { limit: 10, windowMs: 60_000 },
+  what: "runs started"
+};
+
+function tooMany(what: string, retryAfterMs: number): TRPCError {
+  const seconds = Math.max(1, Math.ceil(retryAfterMs / 1000));
+  return new TRPCError({
+    code: "TOO_MANY_REQUESTS",
+    message: `Too many ${what}. Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`
+  });
+}
+
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
   errorFormatter({ shape, error, path }) {
@@ -44,7 +60,7 @@ export const createCallerFactory = t.createCallerFactory;
  * Middlewares are inline on purpose: that lets TypeScript narrow
  * ctx.session to non-null for everything after gate 1.
  */
-const authorized = (minRole: Role) =>
+const authorized = (minRole: Role, extra?: ExtraLimit) =>
   t.procedure
     .use(({ ctx, next }) => {
       if (!ctx.session) {
@@ -67,21 +83,22 @@ const authorized = (minRole: Role) =>
           TRPC_RATE_RULE
         );
         if (!decision.allowed) {
-          const seconds = Math.max(1, Math.ceil(decision.retryAfterMs / 1000));
-          throw new TRPCError({
-            code: "TOO_MANY_REQUESTS",
-            message: `Too many requests. Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`
-          });
+          throw tooMany("requests", decision.retryAfterMs);
         }
       }
       return next();
     })
-    .use(({ ctx, next }) => {
+    .use(async ({ ctx, next }) => {
       if (!roleAtLeast(ctx.session.role, minRole)) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message: `Requires ${minRole} role or higher`
         });
+      }
+      // After the role check, so a caller who may not do this never uses up the organisation's counter.
+      if (extra && ctx.rateLimiter) {
+        const decision = await ctx.rateLimiter.check(`${extra.prefix}:${ctx.session.tenantId}`, extra.rule);
+        if (!decision.allowed) throw tooMany(extra.what, decision.retryAfterMs);
       }
       return next();
     });
@@ -92,8 +109,8 @@ const authorized = (minRole: Role) =>
  * COMMITS (queueing a job, sending an email) go through ctx.afterCommit(),
  * which runs them after the commit and never if the procedure failed.
  */
-export const procedureFor = (minRole: Role) =>
-  authorized(minRole).use(async ({ ctx, next }) => {
+export const procedureFor = (minRole: Role, extra?: ExtraLimit) =>
+  authorized(minRole, extra).use(async ({ ctx, next }) => {
     const pending: Array<() => Promise<void>> = [];
     const afterCommit: AfterCommit = (fn) => {
       pending.push(fn);
@@ -118,4 +135,6 @@ export const sessionProcedure = authorized("VIEWER");
 
 export const viewerProcedure = procedureFor("VIEWER");
 export const memberProcedure = procedureFor("MEMBER");
+/** Starting a run spends AI tokens, so it also has its own, stricter limit. */
+export const runStartProcedure = procedureFor("MEMBER", RUN_START_LIMIT);
 export const adminProcedure = procedureFor("ADMIN");

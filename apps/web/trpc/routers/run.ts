@@ -5,10 +5,10 @@ import { inngest } from "../../inngest/client";
 import { refundRun, reserveRun } from "../../lib/quota/runs";
 import { recordStep } from "../../lib/runs/state";
 import { writeAudit } from "../audit";
-import { memberProcedure, router, viewerProcedure } from "../init";
+import { router, runStartProcedure, viewerProcedure } from "../init";
 
 export const runRouter = router({
-  start: memberProcedure
+  start: runStartProcedure
     .input(
       z.object({
         workflowId: z.string().uuid(),

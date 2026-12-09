@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { RateLimiter } from "../lib/rate-limit";
 import { createCaller } from "../trpc/routers/_app";
 
@@ -70,6 +71,59 @@ const session = (tenantId: string, userId = "verify-user") => ({ userId, tenantI
   await outcome(createCaller({ session: session("t-one"), rateLimiter: limiter }).me());
   await outcome(createCaller({ session: session("t-two"), rateLimiter: limiter }).me());
   check("two organisations never share a counter", keys.length === 2 && keys[0] !== keys[1]);
+}
+
+const memberOf = (tenantId: string, userId: string, role: "MEMBER" | "VIEWER" = "MEMBER") => ({
+  userId,
+  tenantId,
+  role
+});
+
+function runLimiter(options: { refuseRunStart: boolean }) {
+  const asked: string[] = [];
+  const limiter: RateLimiter = {
+    async check(key) {
+      asked.push(key);
+      const refuse = options.refuseRunStart && key.startsWith("run-start:");
+      return refuse ? { allowed: false, retryAfterMs: 2500 } : { allowed: true, retryAfterMs: 0 };
+    }
+  };
+  return { limiter, asked };
+}
+
+{
+  const tenant = randomUUID();
+  const { limiter, asked } = runLimiter({ refuseRunStart: true });
+  const result = await outcome(
+    createCaller({ session: memberOf(tenant, "u-1"), rateLimiter: limiter }).run.start({ workflowId: randomUUID() })
+  );
+  check("starting runs over their own limit is refused with TOO_MANY_REQUESTS", result.code === "TOO_MANY_REQUESTS");
+  check("the run limit message says what is limited and the wait", result.message.includes("runs started") && result.message.includes("3 seconds"));
+  check("the run limit is counted per organisation", asked.includes(`run-start:${tenant}`));
+  check(
+    "the general limit is checked first, then the run limit",
+    asked[0]?.startsWith("trpc:") === true && asked[1]?.startsWith("run-start:") === true
+  );
+}
+{
+  const { limiter, asked } = runLimiter({ refuseRunStart: false });
+  const result = await outcome(
+    createCaller({ session: memberOf(randomUUID(), "u-1", "VIEWER"), rateLimiter: limiter }).run.start({
+      workflowId: randomUUID()
+    })
+  );
+  check(
+    "a viewer is refused as forbidden without using the organisation run counter",
+    result.code === "FORBIDDEN" && !asked.some((key) => key.startsWith("run-start:"))
+  );
+}
+{
+  const tenant = randomUUID();
+  const { limiter, asked } = runLimiter({ refuseRunStart: true });
+  await outcome(createCaller({ session: memberOf(tenant, "u-1"), rateLimiter: limiter }).run.start({ workflowId: randomUUID() }));
+  await outcome(createCaller({ session: memberOf(tenant, "u-2"), rateLimiter: limiter }).run.start({ workflowId: randomUUID() }));
+  const runKeys = asked.filter((key) => key.startsWith("run-start:"));
+  check("two users of one organisation share one run counter", runKeys.length === 2 && runKeys[0] === runKeys[1]);
 }
 
 if (failures > 0) {
