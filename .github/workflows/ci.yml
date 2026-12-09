@@ -53,6 +53,7 @@ jobs:
           pnpm run verify-error-text
           pnpm run verify-rate-limit
           pnpm run verify-rate-limit-trpc
+          pnpm run verify-rate-limit-upstash
 
       - name: Build
         env:
