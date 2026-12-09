@@ -2,17 +2,23 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { withTenant } from "@sovereign/db";
 import { roleAtLeast, type Role } from "@sovereign/shared";
+import type { RateLimiter, RateRule } from "../lib/rate-limit";
 import { maskInternalError } from "./mask";
 
 export type Session = { userId: string; tenantId: string; role: Role };
 
 export type Context = {
   session: Session | null;
+  /** When set, every signed-in call is counted. Left out in tests that do not need it. */
+  rateLimiter?: RateLimiter;
   /** Why session is null, so we can return the right error code. */
   reason?: "UNAUTHENTICATED" | "NO_ORGANIZATION";
 };
 
 type AfterCommit = (fn: () => Promise<void>) => void;
+
+/** A guess, not a measurement: per organisation and user, per minute. */
+const TRPC_RATE_RULE: RateRule = { limit: 120, windowMs: 60_000 };
 
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
@@ -52,6 +58,23 @@ const authorized = (minRole: Role) =>
         );
       }
       return next({ ctx: { session: ctx.session } });
+    })
+    .use(async ({ ctx, next }) => {
+      // After gate 1, so a signed-out caller never uses up anyone's counter.
+      if (ctx.rateLimiter) {
+        const decision = await ctx.rateLimiter.check(
+          `trpc:${ctx.session.tenantId}:${ctx.session.userId}`,
+          TRPC_RATE_RULE
+        );
+        if (!decision.allowed) {
+          const seconds = Math.max(1, Math.ceil(decision.retryAfterMs / 1000));
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message: `Too many requests. Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`
+          });
+        }
+      }
+      return next();
     })
     .use(({ ctx, next }) => {
       if (!roleAtLeast(ctx.session.role, minRole)) {

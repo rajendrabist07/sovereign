@@ -51,6 +51,8 @@ jobs:
           pnpm run verify-safe-fetch
           pnpm run verify-groq-adapter
           pnpm run verify-error-text
+          pnpm run verify-rate-limit
+          pnpm run verify-rate-limit-trpc
 
       - name: Build
         env:
