@@ -17,8 +17,9 @@ Multi-tenant workflow automation with human approval gates, role-based access, a
 
 ## Not built yet
 
-- The AI agent step was checked against the real Groq API (`openai/gpt-oss-120b`) in a manual smoke test: token usage, a tool call and its round trip. One agent run also completed on the live site. This is not an automated test. Rate-limit (429) handling and the free-tier limit of 8,000 tokens per minute have not been exercised against the real service. Without `GROQ_API_KEY`, an agent step fails with a clear message.
-- API keys (the table exists, there is no code), rate limiting, an audit log viewer, and a replay button for failed steps.
+- The AI agent step was checked against the real Groq API (`openai/gpt-oss-120b`) in a manual smoke test: token usage, a tool call and its round trip. One agent run also completed on the live site. This is not an automated test. A 429 (the per-minute request limit) and a 413 (one request over the 8,000 tokens-per-minute limit) were seen once from the real service in manual scripts, and the handling is tested against a local stub. A 429 from the token bucket or the daily token limit was not seen. Without `GROQ_API_KEY`, an agent step fails with a clear message.
+- API keys (the table exists, there is no code), an audit log viewer, and a replay button for failed steps.
+- Rate limiting is built but switched off in production: it needs an Upstash Redis database, and until `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set nothing is limited. It has not been run against the real Upstash service.
 - The OWNER role is never assigned: Clerk `org:admin` maps to ADMIN, everything else to MEMBER.
 - No outbox: a crash between committing a run and queueing its event can leave a run PENDING.
 - Development and the live site share one database.
@@ -64,7 +65,7 @@ GRANT SELECT, INSERT ON TABLE audit_log TO app_user;
 Test scripts live in `apps/web/scripts` and `packages/db/scripts`.
 
 - Full chain (needs the dev stack and about 7 runs of quota), from the repo root: `pnpm run verify-stack verify`. One complete run: 17 scripts, 404 checks passed, 0 failed (an 18th script, `verify-agent-run`, skips itself when `GROQ_API_KEY` is set, because it would call a real model). An earlier run stopped on a Prisma `P2028` transaction-start timeout; it was not reproduced, and the cause is not established.
-- Database-only subset, in `apps/web`: `pnpm run verify-fast` (352 checks passed in the last run).
+- Database-only subset, in `apps/web`: `pnpm run verify-fast` (392 checks passed in the last run).
 - Permission model, in `packages/db`: `pnpm run verify-permissions` (31 checks). On the live database it passes. The role SQL above and the 8 migrations were also run on a throwaway local Postgres 17 with two seeded tenants, where all 31 checks passed. That was not run on Supabase from scratch.
 - CI runs only the tests that need no database, plus typecheck, lint and build. The database tests are not run in CI.
 
