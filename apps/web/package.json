@@ -16,10 +16,10 @@
     "seed": "tsx --env-file=.env.local scripts/seed.mts",
     "measure-latency": "tsx --env-file=.env.local scripts/measure-latency.mts",
     "verify-sync-cache": "tsx --env-file=.env.local scripts/verify-sync-cache.mts",
-    "verify": "pnpm run verify-ui-logic && pnpm run verify-sync-cache && pnpm run verify-error-text && pnpm run verify-approval-logic && pnpm run verify-agent-logic && pnpm run verify-safe-fetch && pnpm run verify-groq-adapter && pnpm run verify-rate-limit && pnpm run verify-rate-limit-trpc && pnpm run verify-rate-limit-upstash && pnpm run verify-rate-limit-config && pnpm run verify-session && pnpm run verify-user-context && pnpm run verify-rbac && pnpm run verify-audit && pnpm run verify-quota && pnpm run verify-quota-refund && pnpm run verify-agent-step && pnpm run verify-runner && pnpm run verify-approval && pnpm run verify-agent-run && pnpm run verify-run-list",
+    "verify": "pnpm run verify-ui-logic && pnpm run verify-sync-cache && pnpm run verify-error-text && pnpm run verify-approval-logic && pnpm run verify-agent-logic && pnpm run verify-safe-fetch && pnpm run verify-groq-adapter && pnpm run verify-rate-limit && pnpm run verify-rate-limit-trpc && pnpm run verify-rate-limit-upstash && pnpm run verify-rate-limit-config && pnpm run verify-session && pnpm run verify-user-context && pnpm run verify-rbac && pnpm run verify-audit && pnpm run verify-audit-list && pnpm run verify-quota && pnpm run verify-quota-refund && pnpm run verify-agent-step && pnpm run verify-runner && pnpm run verify-approval && pnpm run verify-agent-run && pnpm run verify-run-list",
     "verify-session": "tsx --env-file=.env.local scripts/verify-session.mts",
     "dev:inngest": "cd \"$(mktemp -d)\" && npx --yes --ignore-scripts=false inngest-cli@1.49.0 dev -u http://localhost:3000/api/inngest",
-    "verify-fast": "pnpm run verify-ui-logic && pnpm run verify-sync-cache && pnpm run verify-error-text && pnpm run verify-approval-logic && pnpm run verify-agent-logic && pnpm run verify-safe-fetch && pnpm run verify-groq-adapter && pnpm run verify-rate-limit && pnpm run verify-rate-limit-trpc && pnpm run verify-rate-limit-upstash && pnpm run verify-rate-limit-config && pnpm run verify-session && pnpm run verify-user-context && pnpm run verify-rbac && pnpm run verify-audit && pnpm run verify-quota-refund && pnpm run verify-agent-step",
+    "verify-fast": "pnpm run verify-ui-logic && pnpm run verify-sync-cache && pnpm run verify-error-text && pnpm run verify-approval-logic && pnpm run verify-agent-logic && pnpm run verify-safe-fetch && pnpm run verify-groq-adapter && pnpm run verify-rate-limit && pnpm run verify-rate-limit-trpc && pnpm run verify-rate-limit-upstash && pnpm run verify-rate-limit-config && pnpm run verify-session && pnpm run verify-user-context && pnpm run verify-rbac && pnpm run verify-audit && pnpm run verify-audit-list && pnpm run verify-quota-refund && pnpm run verify-agent-step",
     "verify-ui-logic": "tsx --env-file=.env.local scripts/verify-ui-logic.mts",
     "verify-quota-refund": "tsx --env-file=.env.local scripts/verify-quota-refund.mts",
     "verify-approval-logic": "tsx --env-file=.env.local scripts/verify-approval-logic.mts",
@@ -35,7 +35,8 @@
     "verify-rate-limit": "tsx --env-file=.env.local scripts/verify-rate-limit.mts",
     "verify-rate-limit-trpc": "tsx --env-file=.env.local scripts/verify-rate-limit-trpc.mts",
     "verify-rate-limit-upstash": "tsx --env-file=.env.local scripts/verify-rate-limit-upstash.mts",
-    "verify-rate-limit-config": "tsx --env-file=.env.local scripts/verify-rate-limit-config.mts"
+    "verify-rate-limit-config": "tsx --env-file=.env.local scripts/verify-rate-limit-config.mts",
+    "verify-audit-list": "tsx --env-file=.env.local scripts/verify-audit-list.mts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.9.11",

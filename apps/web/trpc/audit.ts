@@ -1,13 +1,19 @@
 import type { TenantTx } from "@sovereign/db";
 import type { Session } from "./init";
 
+// One list for the type, the filters and the dropdown, so they cannot drift apart.
 // A union (not string) so a typo in an action name fails at compile time.
-export type AuditAction =
-  | "workflow.created"
-  | "workflow.updated"
-  | "workflow.deleted"
-  | "run.requested"
-  | "approval.decided";
+export const AUDIT_ACTIONS = [
+  "workflow.created",
+  "workflow.updated",
+  "workflow.deleted",
+  "run.requested",
+  "approval.decided"
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+export const AUDIT_RESOURCE_TYPES = ["workflow", "run", "approval"] as const;
+export type AuditResourceType = (typeof AUDIT_RESOURCE_TYPES)[number];
 
 /**
  * Must be called with the SAME tx the mutation used (ctx.db), so the
@@ -19,7 +25,7 @@ export async function writeAudit(
   session: Session,
   entry: {
     action: AuditAction;
-    resourceType: "workflow" | "run" | "approval";
+    resourceType: AuditResourceType;
     resourceId: string;
     metadata?: Record<string, string | number | boolean>;
   }

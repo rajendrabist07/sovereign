@@ -1,5 +1,6 @@
 import { createCallerFactory, router, sessionProcedure } from "../init";
 import { approvalRouter } from "./approval";
+import { auditRouter } from "./audit";
 import { quotaRouter } from "./quota";
 import { runRouter } from "./run";
 import { workflowRouter } from "./workflow";
@@ -10,7 +11,8 @@ export const appRouter = router({
   workflow: workflowRouter,
   run: runRouter,
   quota: quotaRouter,
-  approval: approvalRouter
+  approval: approvalRouter,
+  audit: auditRouter
 });
 
 export type AppRouter = typeof appRouter;
