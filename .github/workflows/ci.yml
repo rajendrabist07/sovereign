@@ -56,6 +56,7 @@ jobs:
           pnpm run verify-rate-limit-upstash
           pnpm run verify-rate-limit-config
           pnpm run verify-audit-format
+          pnpm run verify-public-url
 
       - name: Build
         env:
