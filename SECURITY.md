@@ -27,6 +27,9 @@ Each claim below says which test covers it. "Not proved" lists what is not cover
 - Claim: the audit log can be written and read, but not edited or deleted by the app.
 - Proved by: `verify-audit` (UPDATE and DELETE on `audit_log` are rejected, rows are unchanged after tamper attempts, a failed attempt writes no row, tenant B cannot read tenant A's log) and `verify-permissions` (the database refuses UPDATE and DELETE; no TRUNCATE grant).
 - Not proved: the audit log is not protected against a database administrator, and not every action is logged (workflow create, update, delete, run requested and approval decided are).
+- Claim (viewer): only an admin can list the audit log (`audit.list`), newest first, with filters and paging. The actor is shown as You or a short user id, never an email, because a user row is readable only by its owner.
+- Proved by: `verify-audit-list` (viewer and member are refused, filters, paging, the caller's own entries marked, no email in the answer, another organisation sees only its own entry and cannot probe with a foreign cursor) and `verify-audit-format` (the text helpers). The admin guard, the action filter and the own-entry mark were each checked by breaking them.
+- Not proved: the page was checked in the browser as an admin only, so what a non-admin sees there was not checked. Separation between organisations comes from row level security: the router has no tenant filter of its own, and that was not tested by breaking it. The list is not indexed on creation time, so a very large log may be slow (not measured).
 
 ### Approvals
 
