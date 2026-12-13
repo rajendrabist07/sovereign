@@ -57,6 +57,7 @@ jobs:
           pnpm run verify-rate-limit-config
           pnpm run verify-audit-format
           pnpm run verify-public-url
+          pnpm run verify-safe-request
 
       - name: Build
         env:
