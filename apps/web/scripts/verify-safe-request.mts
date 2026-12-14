@@ -80,6 +80,10 @@ await withServer(
         literal.message === "Private or local addresses are not allowed" &&
         stats.connections === 0
     );
+    check(
+      "a refusal is not retryable",
+      literal instanceof SafeFetchError && literal.retryable === false
+    );
   }
 );
 
@@ -200,6 +204,7 @@ await withServer(
       "a server that never answers ends in a timeout message",
       error instanceof SafeFetchError && error.message === "The request timed out"
     );
+    check("a timeout is retryable", error instanceof SafeFetchError && error.retryable === true);
   }
 );
 
@@ -222,6 +227,7 @@ check(
     !refused.message.includes("127.0.0.1") &&
     !refused.message.includes(String(closedPort))
 );
+check("a failed connection is retryable", refused instanceof SafeFetchError && refused.retryable === true);
 
 if (failures > 0) {
   console.log(`${failures} check(s) failed`);

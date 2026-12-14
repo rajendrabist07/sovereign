@@ -21,12 +21,12 @@ function toSafeError(error: unknown): Error {
   const details = error as { cause?: unknown; code?: string; name?: string } | null;
   if (details?.cause instanceof SafeFetchError) return details.cause;
   if (details?.name === "AbortError" || details?.name === "TimeoutError" || details?.code === "ABORT_ERR") {
-    return new SafeFetchError("The request timed out");
+    return new SafeFetchError("The request timed out", { retryable: true });
   }
   if (details?.code === "ENOTFOUND" || details?.code === "EAI_AGAIN") {
-    return new SafeFetchError("That host could not be found");
+    return new SafeFetchError("That host could not be found", { retryable: true });
   }
-  return new SafeFetchError("The request failed");
+  return new SafeFetchError("The request failed", { retryable: true });
 }
 
 /**

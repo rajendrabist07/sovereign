@@ -3,9 +3,13 @@
 
 /** Its message is written to be safe to show to a user or to a model. */
 export class SafeFetchError extends Error {
-  constructor(message: string) {
+  /** True when trying again could help (a timeout, a failed connection). A refusal is never retryable. */
+  readonly retryable: boolean;
+
+  constructor(message: string, options: { retryable?: boolean } = {}) {
     super(message);
     this.name = "SafeFetchError";
+    this.retryable = options.retryable ?? false;
   }
 }
 
