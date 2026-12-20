@@ -1,6 +1,6 @@
 import { RunTimeline } from "@/components/run-timeline";
 
-export const metadata = { title: "Run | Sovereign" };
+export const metadata = { title: "Run" };
 
 export default async function RunPage({
   params

@@ -1,6 +1,6 @@
 import { ApprovalList } from "@/components/approval-list";
 
-export const metadata = { title: "Approvals | Sovereign" };
+export const metadata = { title: "Approvals" };
 
 export default function ApprovalsPage() {
   return (

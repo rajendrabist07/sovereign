@@ -60,6 +60,8 @@ jobs:
           pnpm run verify-public-routes
           pnpm run verify-site-url
           pnpm run verify-seo
+          pnpm run verify-metadata
+          pnpm run verify-og-fit
           pnpm run verify-safe-request
 
       - name: Build

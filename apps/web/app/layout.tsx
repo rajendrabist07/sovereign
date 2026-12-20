@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
+import { buildMetadata } from "@/lib/metadata";
+import { getSiteUrl } from "@/lib/site";
 
 const plexSans = IBM_Plex_Sans({
   subsets: ["latin"],
@@ -17,11 +19,7 @@ const plexMono = IBM_Plex_Mono({
   display: "swap"
 });
 
-export const metadata = {
-  title: "Sovereign",
-  description:
-    "Multi-tenant workflow automation with database-enforced tenant isolation, role-based access and an append-only audit log."
-} satisfies Metadata;
+export const metadata: Metadata = buildMetadata(getSiteUrl());
 
 export default function RootLayout({
   children

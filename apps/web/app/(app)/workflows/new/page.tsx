@@ -1,6 +1,6 @@
 import { WorkflowEditor } from "@/components/workflow-editor";
 
-export const metadata = { title: "New workflow | Sovereign" };
+export const metadata = { title: "New workflow" };
 
 export default function NewWorkflowPage() {
   return (

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { RecentRuns } from "@/components/recent-runs";
 
-export const metadata = { title: "Dashboard | Sovereign" };
+export const metadata = { title: "Dashboard" };
 
 export default function DashboardPage() {
   return (

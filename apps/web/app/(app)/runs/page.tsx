@@ -1,6 +1,6 @@
 import { RunHistory } from "@/components/run-history";
 
-export const metadata = { title: "Runs | Sovereign" };
+export const metadata = { title: "Runs" };
 
 export default function RunsPage() {
   return (

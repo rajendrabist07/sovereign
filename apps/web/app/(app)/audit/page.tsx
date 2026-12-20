@@ -1,6 +1,6 @@
 import { AuditLog } from "@/components/audit-log";
 
-export const metadata = { title: "Audit log | Sovereign" };
+export const metadata = { title: "Audit log" };
 
 export default function AuditPage() {
   return (

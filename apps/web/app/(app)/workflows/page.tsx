@@ -1,7 +1,7 @@
 import { NewWorkflowLink } from "@/components/new-workflow-link";
 import { WorkflowList } from "@/components/workflow-list";
 
-export const metadata = { title: "Workflows | Sovereign" };
+export const metadata = { title: "Workflows" };
 
 export default function WorkflowsPage() {
   return (
