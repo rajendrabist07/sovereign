@@ -1,5 +1,6 @@
 import { OrganizationList, OrganizationSwitcher } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
+import { BrandWordmark } from "@/components/brand-wordmark";
 import { MainNav } from "@/components/main-nav";
 import { QuotaMeter } from "@/components/quota-meter";
 import { TRPCReactProvider } from "@/trpc/client";
@@ -44,6 +45,7 @@ export default async function AppLayout({
     <TRPCReactProvider key={orgId}>
       <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="hidden flex-col gap-6 border-r border-line bg-surface p-4 md:flex">
+          <BrandWordmark />
           {switcher}
           <MainNav className="flex flex-col gap-1" />
           <div className="mt-auto">
@@ -52,6 +54,7 @@ export default async function AppLayout({
         </aside>
         <div className="min-w-0">
           <header className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3 md:hidden">
+            <BrandWordmark />
             {switcher}
             <MainNav className="flex gap-1" />
           </header>

@@ -62,6 +62,7 @@ jobs:
           pnpm run verify-seo
           pnpm run verify-metadata
           pnpm run verify-og-fit
+          pnpm run verify-brand
           pnpm run verify-safe-request
 
       - name: Build
