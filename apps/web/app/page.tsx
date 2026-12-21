@@ -1,45 +1,19 @@
 import Link from "next/link";
+import { BrandWordmark } from "@/components/brand-wordmark";
+import { LIVE_CLAIMS, NEXT_ITEMS } from "@/lib/landing";
 
-const LIVE = [
-  {
-    title: "Tenant isolation in the database",
-    body: "Workflows, runs, approvals, quotas and the audit log sit behind Postgres row-level security, so a forgotten WHERE clause cannot leak another organisation's data."
-  },
-  {
-    title: "Role-based access",
-    body: "Owner, Admin, Member and Viewer roles are checked on the server for every request."
-  },
-  {
-    title: "Durable workflow runs",
-    body: "Steps run through Inngest. A failed step stops the run and the steps after it are shown as skipped."
-  },
-  {
-    title: "Quotas that refund",
-    body: "Monthly run limits are enforced atomically. If a run cannot be queued, its reservation is given back."
-  },
-  {
-    title: "Append-only audit log",
-    body: "Every change is recorded, and the database rejects updates and deletes on the log."
-  },
-  {
-    title: "Guarded HTTP steps",
-    body: "Requests to private network addresses are blocked, so a workflow cannot be pointed at internal services."
-  }
-];
-
-const NEXT = [
-  "AI agent steps that call tools, with validated output",
-  "Human approval gates before a workflow continues",
-  "API keys for starting runs from other systems"
-];
+const SOURCE_URL = "https://github.com/rajendrabist07/sovereign";
 
 export default function Home() {
   return (
-    <div className="mx-auto flex min-h-screen max-w-4xl flex-col px-6">
+    <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-6">
       <header className="flex items-center justify-between py-6">
-        <span className="font-semibold tracking-tight">Sovereign</span>
-        <nav aria-label="Account">
-          <Link href="/sign-in" className="text-sm text-muted hover:text-ink">
+        <BrandWordmark href="/" />
+        <nav aria-label="Account" className="flex items-center gap-5 text-sm">
+          <a href={SOURCE_URL} className="text-muted hover:text-ink">
+            Source
+          </a>
+          <Link href="/sign-in" className="text-muted hover:text-ink">
             Sign in
           </Link>
         </nav>
@@ -47,7 +21,7 @@ export default function Home() {
 
       <main className="flex-1">
         <section className="py-16 sm:py-24">
-          <h1 className="max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">
+          <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
             Workflow automation where every tenant stays isolated.
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-muted">
@@ -76,13 +50,24 @@ export default function Home() {
             What works today
           </h2>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-            {LIVE.map((item) => (
+            {LIVE_CLAIMS.map((claim) => (
               <li
-                key={item.title}
-                className="rounded-lg border border-line bg-surface p-5"
+                key={claim.title}
+                className="flex flex-col rounded-lg border border-line bg-surface p-5"
               >
-                <h3 className="font-medium">{item.title}</h3>
-                <p className="mt-1.5 text-sm text-muted">{item.body}</p>
+                <h3 className="font-medium">{claim.title}</h3>
+                <p className="mt-1.5 text-sm text-muted">{claim.body}</p>
+                <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-line pt-3 text-xs leading-5 text-muted">
+                  <span className="font-medium text-ink">Checked by</span>
+                  {claim.proofs.map((p) => (
+                    <code
+                      key={p.pkg + p.script}
+                      className="whitespace-nowrap rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[0.6875rem]"
+                    >
+                      {p.script}
+                    </code>
+                  ))}
+                </p>
               </li>
             ))}
           </ul>
@@ -93,7 +78,7 @@ export default function Home() {
             Building next
           </h2>
           <ul className="mt-4 space-y-2 text-muted">
-            {NEXT.map((item) => (
+            {NEXT_ITEMS.map((item) => (
               <li key={item} className="flex gap-3">
                 <span
                   aria-hidden
@@ -107,9 +92,8 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-line py-6 text-sm text-muted">
-        Built by Rajendra Bist &middot;{" "}
         <a
-          href="https://github.com/rajendrabist07/sovereign"
+          href={SOURCE_URL}
           className="underline underline-offset-4 hover:text-ink"
         >
           Source on GitHub

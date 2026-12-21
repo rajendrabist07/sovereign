@@ -63,6 +63,7 @@ jobs:
           pnpm run verify-metadata
           pnpm run verify-og-fit
           pnpm run verify-brand
+          pnpm run verify-landing
           pnpm run verify-safe-request
 
       - name: Build
