@@ -3,6 +3,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import { OG_HEIGHT, OG_WIDTH, SAFE_X, SAFE_Y, fitTitleSize } from "@/lib/og";
 import { SITE_NAME } from "@/lib/metadata";
+import { markSvg } from "@/lib/brand";
 
 export const OG_ALT = "Sovereign: multi-tenant workflow automation with isolated tenants";
 export const OG_DEFAULT_TITLE = "Workflow automation where every tenant stays isolated.";
@@ -76,6 +77,7 @@ export async function renderOgImage(props: { title?: string; subtitle?: string }
   const title = props.title ?? OG_DEFAULT_TITLE;
   const subtitle = props.subtitle ?? OG_DEFAULT_SUBTITLE;
   const fit = fitTitleSize(title);
+  const markSrc = `data:image/svg+xml;base64,${Buffer.from(markSvg(44)).toString("base64")}`;
   const [f500, f600] = await loadFonts();
 
   return new ImageResponse(
@@ -95,12 +97,12 @@ export async function renderOgImage(props: { title?: string; subtitle?: string }
           style={{
             display: "flex",
             position: "absolute",
-            top: -240,
-            right: -180,
-            width: 800,
-            height: 800,
-            borderRadius: 400,
-            backgroundImage: "radial-gradient(circle, rgba(124,147,255,0.30) 0%, rgba(124,147,255,0) 68%)"
+            top: 0,
+            left: 0,
+            width: 1200,
+            height: 630,
+            borderRadius: 0,
+            backgroundImage: "radial-gradient(circle at 85% 0%, rgba(124,147,255,0.30) 0%, rgba(124,147,255,0) 55%)"
           }}
         />
         <div
@@ -126,25 +128,11 @@ export async function renderOgImage(props: { title?: string; subtitle?: string }
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ display: "flex", alignItems: "center" }}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  backgroundImage: "linear-gradient(135deg, #7c93ff 0%, #4a63d9 100%)"
-                }}
-              >
-                <div
-                  style={{ display: "flex", width: 16, height: 16, borderRadius: 4, background: C.paper, transform: "rotate(45deg)" }}
-                />
-              </div>
+              {/* Inline 44px data URI: nothing for next/image to optimise. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={markSrc} width={44} height={44} alt="" />
               <div style={{ display: "flex", fontSize: 34, fontWeight: 600, marginLeft: 14 }}>{SITE_NAME}</div>
-              <div style={{ display: "flex", fontSize: 22, fontWeight: 500, color: C.muted, marginLeft: 20 }}>
-                by Rajendra Bist
-              </div>
+              
             </div>
             <div
               style={{
