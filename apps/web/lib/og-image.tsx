@@ -4,22 +4,12 @@ import { ImageResponse } from "next/og";
 import { OG_HEIGHT, OG_WIDTH, SAFE_X, SAFE_Y, fitTitleSize } from "@/lib/og";
 import { SITE_NAME } from "@/lib/metadata";
 import { markSvg } from "@/lib/brand";
+import { OG_PROOFS, OG_ROWS } from "@/lib/og-proofs";
 
 export const OG_ALT = "Sovereign: multi-tenant workflow automation with isolated tenants";
 export const OG_DEFAULT_TITLE = "Workflow automation where every tenant stays isolated.";
 export const OG_DEFAULT_SUBTITLE =
   "Row-level security, roles, approvals and an append-only audit log.";
-
-const C = {
-  paper: "#0e1116",
-  surface: "#151a21",
-  ink: "#e7eaf0",
-  muted: "#98a1b0",
-  line: "#262c36",
-  brand: "#7c93ff",
-  done: "#4cc38a",
-  running: "#e0a93b"
-};
 
 const FONT_DIR = path.join(process.cwd(), "assets", "fonts");
 let fontsPromise: Promise<[Buffer, Buffer]> | undefined;
@@ -31,152 +21,40 @@ function loadFonts() {
   return fontsPromise;
 }
 
-function tenantCard(label: string, color: string) {
-  return (
-    <div
-      key={label}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        flex: 1,
-        padding: 20,
-        borderRadius: 16,
-        border: "1px solid rgba(124,147,255,0.30)",
-        background: C.surface,
-        boxShadow: "0 10px 30px rgba(0,0,0,0.35)"
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center" }}>
-          <div
-            style={{ display: "flex", width: 14, height: 14, borderRadius: 7, background: color, marginRight: 12 }}
-          />
-          <div style={{ display: "flex", fontSize: 22, fontWeight: 600, color: C.ink }}>{label}</div>
-        </div>
-        <div
-          style={{
-            display: "flex",
-            fontSize: 15,
-            fontWeight: 500,
-            color: C.brand,
-            padding: "3px 10px",
-            borderRadius: 999,
-            border: "1px solid rgba(124,147,255,0.40)"
-          }}
-        >
-          RLS
-        </div>
-      </div>
-      <div style={{ display: "flex", width: "78%", height: 8, borderRadius: 4, background: C.line, marginTop: 18 }} />
-      <div style={{ display: "flex", width: "52%", height: 8, borderRadius: 4, background: C.line, marginTop: 10 }} />
-    </div>
-  );
-}
-
 export async function renderOgImage(props: { title?: string; subtitle?: string } = {}) {
   const title = props.title ?? OG_DEFAULT_TITLE;
   const subtitle = props.subtitle ?? OG_DEFAULT_SUBTITLE;
   const fit = fitTitleSize(title);
-  const markSrc = `data:image/svg+xml;base64,${Buffer.from(markSvg(44)).toString("base64")}`;
+  const markSrc = "data:image/svg+xml;base64," + Buffer.from(markSvg(48)).toString("base64");
   const [f500, f600] = await loadFonts();
+  const columns = Array.from({ length: 14 }, (_, i) => (i + 1) * 80);
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          display: "flex",
-          position: "relative",
-          width: "100%",
-          height: "100%",
-          background: C.paper,
-          fontFamily: "IBM Plex Sans",
-          color: C.ink
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: 1200,
-            height: 630,
-            borderRadius: 0,
-            backgroundImage: "radial-gradient(circle at 85% 0%, rgba(124,147,255,0.30) 0%, rgba(124,147,255,0) 55%)"
-          }}
-        />
-        <div
-          style={{
-            display: "flex",
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 4,
-            backgroundImage: "linear-gradient(90deg, #7c93ff 0%, rgba(124,147,255,0) 100%)"
-          }}
-        />
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            width: "100%",
-            height: "100%",
-            padding: `${SAFE_Y}px ${SAFE_X}px`
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div style={{ display: "flex", alignItems: "center" }}>
-              {/* Inline 44px data URI: nothing for next/image to optimise. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={markSrc} width={44} height={44} alt="" />
-              <div style={{ display: "flex", fontSize: 34, fontWeight: 600, marginLeft: 14 }}>{SITE_NAME}</div>
-              
-            </div>
-            <div
-              style={{
-                display: "flex",
-                fontSize: 20,
-                fontWeight: 500,
-                color: C.muted,
-                padding: "8px 16px",
-                borderRadius: 999,
-                border: `1px solid ${C.line}`
-              }}
-            >
-              Postgres RLS · RBAC · Audit log
-            </div>
+      <div style={{ display: "flex", position: "relative", width: "100%", height: "100%", background: "#0b0e13", color: "#e7eaf0", fontFamily: "IBM Plex Sans" }}>
+        {columns.map((x) => (
+          <div key={x} style={{ display: "flex", position: "absolute", left: x, top: 0, width: 1, height: 630, background: "rgba(124,147,255,0.07)" }} />
+        ))}
+        <div style={{ display: "flex", position: "absolute", left: 0, top: 0, width: 1200, height: 630, backgroundImage: "radial-gradient(circle at 50% 72%, rgba(124,147,255,0.16) 0%, rgba(124,147,255,0) 50%)" }} />
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", height: "100%", padding: SAFE_Y + "px " + SAFE_X + "px" }}>
+          <div style={{ display: "flex", alignItems: "center" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={markSrc} width={48} height={48} alt="" />
+            <div style={{ display: "flex", fontSize: 34, fontWeight: 600, marginLeft: 16 }}>{SITE_NAME}</div>
           </div>
-
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div
-              style={{
-                display: "flex",
-                fontSize: fit.size,
-                fontWeight: 600,
-                lineHeight: 1.08,
-                letterSpacing: "-0.02em"
-              }}
-            >
-              {title}
-            </div>
-            <div style={{ display: "flex", fontSize: 28, fontWeight: 500, color: C.muted, marginTop: 24 }}>
-              {subtitle}
-            </div>
+            <div style={{ display: "flex", fontSize: fit.size, fontWeight: 600, lineHeight: 1.08, letterSpacing: "-0.02em" }}>{title}</div>
+            <div style={{ display: "flex", fontSize: 26, fontWeight: 500, color: "#98a1b0", marginTop: 16 }}>{subtitle}</div>
           </div>
-
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            {[
-              ["Tenant A", C.brand],
-              ["Tenant B", C.done],
-              ["Tenant C", C.running]
-            ].map(([label, color], i) => (
-              <div key={label} style={{ display: "flex", flex: 1, marginLeft: i === 0 ? 0 : 24 }}>
-                {tenantCard(label!, color!)}
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {OG_ROWS.map((r) => (
+              <div key={r.tenant} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 40, padding: "0 16px", fontSize: 20, fontWeight: 500, color: r.returned ? "#e7eaf0" : "#7a8496", background: r.returned ? "rgba(124,147,255,0.16)" : "rgba(11,14,19,0)", border: r.returned ? "1px solid #7c93ff" : "1px solid #262c36", ...(r.returned ? { boxShadow: "0 0 28px rgba(124,147,255,0.35)" } : {}) }}>
+                <div style={{ display: "flex" }}>{r.tenant}</div>
+                <div style={{ display: "flex" }}>{r.returned ? "returned" : "filtered by RLS"}</div>
               </div>
             ))}
           </div>
+          <div style={{ display: "flex", fontSize: 20, fontWeight: 500, color: "#98a1b0" }}>{OG_PROOFS.join("  ·  ")}</div>
         </div>
       </div>
     ),

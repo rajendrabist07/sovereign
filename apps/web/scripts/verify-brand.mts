@@ -1,66 +1,52 @@
-import {
-  MARK_CELL, MARK_FROM, MARK_GAP, MARK_INK, MARK_TO, MARK_VIEWBOX,
-  markCellPx, markCells, markExtent, markGapPx, markSvg
-} from "../lib/brand";
+import { readFileSync } from "node:fs";
+import { OG_PROOFS, OG_ROWS } from "../lib/og-proofs";
+import { MARK_CELL, MARK_DIM, MARK_LIT, MARK_TILE, MARK_VIEWBOX, markCells, markSvg } from "../lib/brand";
 
 let fails = 0;
 function check(name: string, ok: boolean) {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
   if (!ok) fails++;
 }
-const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+const countOf = (s: string, x: string) => s.split(x).length - 1;
 
 const c = markCells();
-check("the mark has four cells", c.length === 4);
-check("all cells have the same size", c.every((k) => k.size === MARK_CELL));
-
-let separate = true;
-for (let i = 0; i < c.length; i++) {
-  for (let j = i + 1; j < c.length; j++) {
-    const a = c[i]!;
-    const b = c[j]!;
-    const apartX = a.x + a.size <= b.x || b.x + b.size <= a.x;
-    const apartY = a.y + a.size <= b.y || b.y + b.size <= a.y;
-    if (!apartX && !apartY) separate = false;
-  }
-}
-check("no two cells overlap", separate);
-
-const gapH = (c[1]?.x ?? NaN) - ((c[0]?.x ?? NaN) + (c[0]?.size ?? NaN));
-const gapV = (c[2]?.y ?? NaN) - ((c[0]?.y ?? NaN) + (c[0]?.size ?? NaN));
-check("horizontal gap between cells equals MARK_GAP", near(gapH, MARK_GAP));
-check("vertical gap between cells equals MARK_GAP", near(gapV, MARK_GAP));
-
-const cx = c.reduce((s, k) => s + k.x + k.size / 2, 0) / c.length;
-const cy = c.reduce((s, k) => s + k.y + k.size / 2, 0) / c.length;
-check("the mark is centred on the viewBox", near(cx, MARK_VIEWBOX / 2) && near(cy, MARK_VIEWBOX / 2));
-
-const ext = markExtent();
-check("rotated mark keeps at least 3 units of padding", ext.min >= 3 && ext.max <= MARK_VIEWBOX - 3);
-check("gap is at least 1px at 16px", markGapPx(16) >= 1);
-check("cell is at least 3px at 16px", markCellPx(16) >= 3);
-check("gap scales linearly with size", near(markGapPx(32), 2 * markGapPx(16)));
-
-const hex = /^#[0-9a-f]{6}$/i;
-check("brand colours are valid hex", [MARK_FROM, MARK_TO, MARK_INK].every((v) => hex.test(v)));
-
-check("extent min is pinned (catches a wrong rotation or a broken min)", Math.abs(ext.min - 3.979184719828692) < 1e-6);
-check("extent max is pinned (catches a wrong rotation or a broken max)", Math.abs(ext.max - 28.020815280171306) < 1e-6);
+const seven = c.length === 7;
+const lit = c.filter((k) => k.lit);
+const dim = c.filter((k) => !k.lit);
 const svg = markSvg();
-const countOf = (s: string, x: string) => s.split(x).length - 1;
+
+check("the mark has seven cells", seven);
+check("all seven cells are 4 units tall", MARK_CELL === 4 && countOf(svg, 'height="4"') === 7);
+check("the lit row is one cell", lit.length === 1);
+check("the lit cell spans the table", lit[0]?.x === 6 && lit[0]?.y === 14 && lit[0]?.width === 20);
+check("six dim cells are 4 units wide", dim.length === 6 && dim.every((k) => k.width === 4) && [...new Set(dim.map((k) => k.x))].join() === "6,14,22");
+check("dim cells sit on rows 6 and 22", [...new Set(dim.map((k) => k.y))].join() === "6,22");
+check("cells land on whole pixels at 16px", seven && c.every((k) => [k.x, k.y, k.width].every((v) => Number.isInteger(v / 2))));
+check("colours are pinned", MARK_TILE === "#1d2331" && MARK_LIT === "#7c93ff" && MARK_DIM === "#5d687d");
 check("svg is a complete element", svg.startsWith("<svg") && svg.endsWith("</svg>"));
-check("svg has the 32 unit viewBox", svg.includes('viewBox="0 0 32 32"'));
-check("svg has one tile and four cells (5 rects)", countOf(svg, "<rect") === 5);
-check("svg tile covers the whole viewBox", svg.includes('<rect x="0" y="0" width="32" height="32"'));
-check("svg rotates the cell group about the centre", svg.includes('rotate(45 16 16)'));
-check("svg tile is drawn before the rotated group", svg.indexOf("<rect") < svg.indexOf("<g"));
-check("svg uses both brand gradient colours", svg.includes(MARK_FROM) && svg.includes(MARK_TO));
-check("svg cells use the ink colour", countOf(svg, `fill="${MARK_INK}"`) === 4);
-check("svg cells match markCells", markCells().every((k) => svg.includes(`x="${k.x}" y="${k.y}" width="${k.size}"`)));
-check("svg has no external reference (only the xmlns)", countOf(svg, "http") === 1);
-check("svg has no script", !svg.includes("<script"));
+check("svg has the 32 unit viewBox", MARK_VIEWBOX === 32 && svg.includes('viewBox="0 0 32 32"'));
+check("svg has one tile and seven cells", countOf(svg, "<rect") === 8);
+check("svg tile covers the viewBox", svg.includes('<rect x="0" y="0" width="32" height="32" rx="8" fill="#1d2331"/>'));
+check("svg has one lit fill", countOf(svg, 'fill="#7c93ff"') === 1);
+check("svg has six dim fills", countOf(svg, 'fill="#5d687d"') === 6);
+check("each cell is drawn as described", seven && c.every((k) => svg.includes(`<rect x="${k.x}" y="${k.y}" width="${k.width}" height="4" rx="1" fill="${k.lit ? "#7c93ff" : "#5d687d"}"/>`)));
+check("svg has no gradient and no transform", svg.length > 0 && !svg.includes("Gradient") && !svg.includes("transform"));
+check("svg has no external reference", countOf(svg, "http") === 1);
+check("svg has no script", svg.length > 0 && !svg.includes("<script"));
 check("svg default size is 32", svg.includes('width="32" height="32" viewBox'));
 check("svg takes a size", markSvg(24).includes('width="24" height="24" viewBox'));
+
+const ogSrc = readFileSync(new URL("../lib/og-image.tsx", import.meta.url), "utf8");
+const scriptNames = ["../package.json", "../../../packages/db/package.json"].flatMap((f) => Object.keys(JSON.parse(readFileSync(new URL(f, import.meta.url), "utf8")).scripts));
+const found = (n: string) => scriptNames.includes(n);
+check("social image names four proof scripts", OG_PROOFS.length === 4);
+check("every named proof script exists", OG_PROOFS.length === 4 && OG_PROOFS.every(found));
+check("social image draws the proofs", ogSrc.includes("OG_PROOFS.join("));
+check("exactly one tenant row is returned", OG_ROWS.length === 3 && OG_ROWS.filter((r) => r.returned).length === 1);
+check("social image draws the tenant rows", ogSrc.includes("OG_ROWS.map("));
+check("social image has no placeholder cards", ogSrc.includes("OG_ROWS") && !ogSrc.includes("tenantCard"));
+
+check("social image never passes a none value to the renderer", ogSrc.length > 0 && !ogSrc.includes(': "none"'));
 
 if (fails > 0) {
   console.log(`${fails} check(s) failed`);
