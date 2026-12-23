@@ -98,6 +98,7 @@ model WorkflowRun {
 
   workflow Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
   steps    RunStep[]
+  outbox   Outbox?
 
   @@index([tenantId])
   @@index([workflowId])
@@ -187,4 +188,14 @@ model Quota {
 
   @@id([tenantId, month])
   @@map("quotas")
+}
+model Outbox {
+  id        String   @id @default(uuid())
+  runId     String   @unique
+  tenantId  String
+  createdAt DateTime @default(now())
+
+  run WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@map("outbox")
 }

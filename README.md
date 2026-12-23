@@ -22,7 +22,7 @@ Multi-tenant workflow automation with human approval gates, role-based access, a
 - API keys (the table exists, there is no code) and a replay button for failed steps.
 - Rate limiting is built but switched off in production: it needs an Upstash Redis database, and until `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set nothing is limited. It has not been run against the real Upstash service.
 - The OWNER role is never assigned: Clerk `org:admin` maps to ADMIN, everything else to MEMBER.
-- No outbox: a crash between committing a run and queueing its event can leave a run PENDING.
+- The outbox covers run start only: after a crash during an approval decision the admin has to retry. The 10 minute sweeper has not been observed on the live site.
 - Development and the live site share one database.
 
 ## Architecture
@@ -55,6 +55,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
   api_keys, approvals, memberships, quotas, run_steps,
   tenants, users, workflow_runs, workflows TO app_user;
 GRANT SELECT, INSERT ON TABLE audit_log TO app_user;
+GRANT SELECT, INSERT, DELETE ON TABLE outbox TO app_user;
 ```
 
 4. Point `RUNTIME_DATABASE_URL` at that role. The database connection verifies the server certificate when `DB_SSL_CA` is set, and production refuses to start without it.

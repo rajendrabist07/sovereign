@@ -3,6 +3,7 @@ import { withTenant } from "@sovereign/db";
 import { getPlanLimits, workflowDefinitionSchema, z } from "@sovereign/shared";
 import { inngest } from "../../inngest/client";
 import { refundRun, reserveRun } from "../../lib/quota/runs";
+import { enqueueRun, removeFromOutbox } from "../../lib/runs/outbox";
 import { recordStep } from "../../lib/runs/state";
 import { writeAudit } from "../audit";
 import { router, runStartProcedure, viewerProcedure } from "../init";
@@ -52,6 +53,7 @@ export const runRouter = router({
       const run = await ctx.db.workflowRun.create({
         data: { workflowId: workflow.id, tenantId, triggerPayload: input.payload }
       });
+      await enqueueRun(ctx.db, run.id, tenantId);
       // Snapshot of the definition: later edits never affect this run.
       await ctx.db.runStep.createMany({
         data: definition.steps.map((step, stepIndex) => ({
@@ -84,6 +86,7 @@ export const runRouter = router({
               error: "Could not enqueue the run"
             });
             await refundRun(tx, tenantId);
+            await tx.outbox.deleteMany({ where: { runId: run.id } });
           });
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
@@ -91,6 +94,7 @@ export const runRouter = router({
             cause
           });
         }
+        await removeFromOutbox(run.id);
       });
 
       return run;

@@ -87,6 +87,8 @@ try {
     ).rows.map((row) => row.t)
   );
   tenantScoped.add("tenants");
+  // Read by the sweeper across tenants, so it has no row level security.
+  tenantScoped.delete("outbox");
 
   for (const name of [...tenantScoped].sort()) {
     const table = tables.find((candidate) => candidate.name === name);
@@ -97,10 +99,18 @@ try {
       JSON.stringify({ rls: table?.rls, forced: table?.forced, policies: count })
     );
   }
+  const columns = (
+    await admin.query("SELECT column_name::text AS c FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'outbox'")
+  ).rows.map((row) => row.c).sort().join();
+  check("outbox holds ids and a time only", columns === "createdAt,id,runId,tenantId", columns);
+  const grants = (
+    await admin.query("SELECT grantee::text AS g, privilege_type::text AS p FROM information_schema.role_table_grants WHERE table_schema = 'public' AND table_name = 'outbox' AND grantee NOT IN ('postgres', 'service_role')")
+  ).rows.map((row) => row.g + ":" + row.p).sort().join();
+  check("outbox: only the runtime role can read, insert and delete", grants === [ROLE + ":DELETE", ROLE + ":INSERT", ROLE + ":SELECT"].join(), grants);
   const withoutRls = tables.filter((table) => !table.rls).map((table) => table.name);
   check(
     "the only tables without row level security are the documented exceptions",
-    sameSet(withoutRls, NO_RLS),
+    sameSet(withoutRls.filter((name) => name !== "outbox"), NO_RLS),
     `without row level security: ${withoutRls.sort().join(", ")}`
   );
 
