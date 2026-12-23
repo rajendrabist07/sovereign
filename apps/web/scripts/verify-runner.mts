@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma, withTenant } from "@sovereign/db";
 import { createCaller } from "../trpc/routers/_app";
+import { inngest } from "../inngest/client";
 
 const tenantA = `verify-${randomUUID()}`;
 const tenantB = `verify-${randomUUID()}`;
@@ -104,6 +105,12 @@ try {
     httpOutput?.status === 200
   );
   check("ok-flow has startedAt and finishedAt", okRun.startedAt !== null && okRun.finishedAt !== null);
+
+  const before = JSON.stringify(okRun.steps.map((s) => s.finishedAt));
+  await inngest.send({ name: "workflow/run.requested", data: { runId: okStarted.id, tenantId: tenantA } });
+  await new Promise((resolve) => setTimeout(resolve, 15_000));
+  const again = await admin.run.get({ id: okStarted.id });
+  check("duplicate event does not run the steps again", JSON.stringify(again.steps.map((s) => s.finishedAt)) === before);
 
   const failRun = await waitForTerminal(failStarted.id);
   check("fail-flow run FAILED", failRun.status === "FAILED");

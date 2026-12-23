@@ -7,6 +7,7 @@ import {
   approvalOutcome
 } from "../lib/runs/approval";
 import { newRef, publicStepError } from "../lib/errors";
+import { claimRun } from "../lib/runs/claim";
 import { recordStep } from "../lib/runs/state";
 import { inngest } from "./client";
 import { executeAgentStep } from "./agent-step";
@@ -22,7 +23,7 @@ import { getLlmClient } from "./llm";
  */
 export const runWorkflow = inngest.createFunction(
   { id: "run-workflow", triggers: { event: "workflow/run.requested" } },
-  async ({ event, step }) => {
+  async ({ event, step, runId: executionId }) => {
     const parsed = runRequestedEventSchema.safeParse(event.data);
     if (!parsed.success) {
       throw new NonRetriableError("Invalid workflow/run.requested payload");
@@ -39,12 +40,16 @@ export const runWorkflow = inngest.createFunction(
         if (rows.length === 0) {
           throw new NonRetriableError("Run not found for this tenant");
         }
+        // One execution per run: a duplicate event finds the run taken.
+        if (!(await claimRun(tx, runId, executionId))) return null;
         return rows.map((r) => ({
           stepIndex: r.stepIndex,
           definition: r.input as object
         }));
       })
     );
+
+    if (snapshot === null) return { skipped: "already claimed" };
 
     let currentIndex = -1;
     try {

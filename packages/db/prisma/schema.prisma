@@ -93,6 +93,7 @@ model WorkflowRun {
   startedAt      DateTime?
   finishedAt     DateTime?
   triggerPayload Json?
+  claimedBy      String?
   createdAt      DateTime  @default(now())
 
   workflow Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
