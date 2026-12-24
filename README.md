@@ -22,7 +22,7 @@ Multi-tenant workflow automation with human approval gates, role-based access, a
 - API keys (the table exists, there is no code) and a replay button for failed steps.
 - Rate limiting is built but switched off in production: it needs an Upstash Redis database, and until `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set nothing is limited. It has not been run against the real Upstash service.
 - The OWNER role is never assigned: Clerk `org:admin` maps to ADMIN, everything else to MEMBER.
-- The outbox covers run start only: after a crash during an approval decision the admin has to retry. The 10 minute sweeper has not been observed on the live site.
+- The outbox covers run start only: after a crash during an approval decision the admin has to retry. The 10 minute sweeper has been seen completing on the live site, but not re-sending a missed run there.
 - Development and the live site share one database.
 
 ## Architecture
@@ -67,8 +67,8 @@ GRANT SELECT, INSERT, DELETE ON TABLE outbox TO app_user;
 Test scripts live in `apps/web/scripts` and `packages/db/scripts`.
 
 - Full chain (needs the dev stack and about 7 runs of quota), from the repo root: `pnpm run verify-stack verify`. One complete run: 27 scripts started, 524 checks passed, 0 failed (`verify-agent-run` is one of the 27, but it skips itself when `GROQ_API_KEY` is set, because it would call a real model, so its checks did not run). An earlier run stopped on a Prisma `P2028` transaction-start timeout; it was not reproduced, and the cause is not established.
-- Database-only subset, in `apps/web`: `pnpm run verify-fast` (466 checks passed in the last run).
-- Permission model, in `packages/db`: `pnpm run verify-permissions` (31 checks). On the live database it passes. The role SQL above and the 8 migrations were also run on a throwaway local Postgres 17 with two seeded tenants, where all 31 checks passed. That was not run on Supabase from scratch.
+- Database-only subset, in `apps/web`: `pnpm run verify-fast` (595 checks passed in the last run).
+- Permission model, in `packages/db`: `pnpm run verify-permissions` (33 checks). On the live database it passes. The role SQL above and the first 8 migrations were also run on a throwaway local Postgres 17 with two seeded tenants, where all 31 checks passed. That was not run on Supabase from scratch.
 - CI runs only the tests that need no database, plus typecheck, lint and build. The database tests are not run in CI.
 
 ## Known limits
@@ -79,4 +79,4 @@ Two separate token limits exist. Each organisation has a monthly plan limit (`PL
 
 ## License
 
-TBD.
+MIT. See [LICENSE](LICENSE). The bundled font has its own license in `apps/web/assets/fonts`.

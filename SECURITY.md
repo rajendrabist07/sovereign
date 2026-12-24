@@ -14,7 +14,7 @@ Each claim below says which test covers it. "Not proved" lists what is not cover
 - Exception: `outbox` (run id, tenant id, time) has no row level security, so the app role can read it across organisations. `verify-permissions` checks its columns and grants.
 - How: Postgres row level security is enabled and forced on every tenant table, and the app connects as a role that is not a superuser and cannot bypass it. The tenant id is set per transaction with `set_config(..., true)`.
 - Proved by: `verify-permissions` (33 checks: role attributes, RLS on and forced with a policy on every tenant table, rows hidden without a tenant set, rows of another tenant hidden); `verify-rbac` (tenant B gets zero rows and `NOT_FOUND` on get, update and delete of tenant A's workflow, and A's workflow is unchanged).
-- Reproduced: the 8 migrations plus the role SQL in the README were run on a throwaway local Postgres 17 with two seeded tenants, and all 31 permission checks passed.
+- Reproduced (before the run claim and outbox migrations): the 8 migrations plus the role SQL in the README were run on a throwaway local Postgres 17 with two seeded tenants, and all 31 permission checks passed.
 - Not proved: a second organisation signing in on the live site is supported by screenshots only, not by an explicit check. The database tests are not run in CI.
 
 ### Roles
@@ -44,7 +44,7 @@ Each claim below says which test covers it. "Not proved" lists what is not cover
 - Claim (workflow `HTTP_REQUEST` step): it sends through `safeRequest`. The URL must be https with no credentials and must not name a local machine or a private, loopback or reserved address (an IPv4 address inside IPv6 and 100.64.0.0/10 included). The socket then connects through a lookup that refuses private answers, so a public name that points at a private address is refused. Redirects are not followed and the answer is capped at 4096 bytes. A refusal fails the step for good; a timeout or a dropped connection is retried. Any public host and port is allowed: there is no per-organisation allowlist, so an admin can make the server call any public address.
 - Proved by: `verify-public-url` (22 refused and 8 allowed URLs, no network), `verify-safe-request` (a server on this machine: a private answer is refused with no connection made, what is sent, the size cap, no redirect following, the retry flags) and `verify-http-step` (database only, with a stand-in request: statuses, retry or not, the idempotency key, a refusal keeps its message). Breaking the URL check, the size cap, the default lookup, the refusal wrapping, the status check and each retry flag fails a test.
 - Seen once on the real internet (a manual script, not in the repo): example.com answered 200 and httpbin.org 404 through the real TLS path; `localtest.me` (a public name that resolves to 127.0.0.1) and `https://127.0.0.1/` were refused. On the author's network a request took 4 to 12 seconds, and the step timeout is 10 seconds.
-- Also seen: `verify-runner` (the end-to-end test: a local Inngest dev server and the app) passed 11 of 11 after this change, run once on the author's machine against the shared database through the session pooler. A real GET to httpbin.org completed with HTTP 200, a 404 failed the run and the step after it never ran, and `https://localhost/` was refused. This is a manual run, not part of CI.
+- Also seen: `verify-runner` (the end-to-end test: a local Inngest dev server and the app) passed 11 of 11 after this change, run once on the author's machine against the shared database through the session pooler. A real GET to httpbin.org completed with HTTP 200, a 404 failed the run and the step after it never ran, and `https://localhost/` was refused. This is a manual run, not part of CI. A later run, with the duplicate-event check added, passed 12 of 12.
 - Not proved: the stand-in request, the 4096 cap in the step, the idempotency header, the redirect, timeout and content-length handling, and the `.local` and `.localhost` suffix rules were not tested by breaking them. A 4096-byte cut can fall inside a multi-byte character (not tested). There is no allowlist, so reaching a public service the admin should not call is not prevented.
 
 ### Prompt injection
@@ -81,5 +81,5 @@ Each claim below says which test covers it. "Not proved" lists what is not cover
 
 - Development and the live site share one database.
 - Rate limiting is implemented but off in production (no Upstash settings yet), so nothing is limited on the live site. API keys are not implemented.
-- A crash between committing a run and queueing its event can leave a run PENDING (no outbox).
+- A run that was committed but never queued is re-sent by a 10 minute sweeper (`verify-outbox`). The sweeper's re-send has not been seen on the live site. Approval decisions have no outbox.
 - The restricted database role is created by hand, not by a migration.
