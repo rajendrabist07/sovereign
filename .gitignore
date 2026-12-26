@@ -8,3 +8,5 @@ node_modules/
 .next/
 .turbo/
 packages/db/generated/
+
+.DS_Store
