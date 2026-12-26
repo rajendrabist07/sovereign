@@ -34,7 +34,7 @@ The audit log, visible to admins:
 
 - The AI agent step was checked against the real Groq API (`openai/gpt-oss-120b`) in a manual smoke test: token usage, a tool call and its round trip. One agent run also completed on the live site. This is not an automated test. A 429 (the per-minute request limit) and a 413 (one request over the 8,000 tokens-per-minute limit) were seen once from the real service in manual scripts, and the handling is tested against a local stub. A 429 from the token bucket or the daily token limit was not seen. Without `GROQ_API_KEY`, an agent step fails with a clear message.
 - API keys (the table exists, there is no code) and a replay button for failed steps.
-- Rate limiting is built but switched off in production: it needs an Upstash Redis database, and until `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set nothing is limited. It has not been run against the real Upstash service.
+- Rate limiting uses Upstash Redis and is on only where `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set (the live deployment has them). If the store fails, calls are allowed. On the live site the run-start limit has been seen to refuse a call; the general request limit has not been checked there.
 - The OWNER role is never assigned: Clerk `org:admin` maps to ADMIN, everything else to MEMBER.
 - The outbox covers run start only: after a crash during an approval decision the admin has to retry. The 10 minute sweeper has been seen completing on the live site, but not re-sending a missed run there.
 - Development and the live site share one database.

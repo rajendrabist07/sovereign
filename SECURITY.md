@@ -75,11 +75,11 @@ Each claim below says which test covers it. "Not proved" lists what is not cover
 
 - Claim: when a limiter is configured, every signed-in tRPC call is counted per organisation and user (120 per minute) after sign-in and before the database, and starting a run is also counted per organisation (10 per minute) after the role check. A refused call gets TOO_MANY_REQUESTS with the wait in seconds. If the shared store fails or times out, the call is allowed and the failure is logged (fail open), so a store outage removes the limit. The numbers are guesses.
 - Proved by: `verify-rate-limit`, `verify-rate-limit-trpc`, `verify-rate-limit-upstash` and `verify-rate-limit-config`, using stubs and a fake clock. No real store is involved.
-- Not proved: nothing was run against the real Upstash service (the reset time being in milliseconds comes from the package's type file only). Production has no limiter configured. The wiring in `trpc/context.ts` has no test. The order of the role check and the run counter was not tested by breaking it.
+- Seen on the live site: the run-start limit refused a call and showed a wait in seconds (a manual check, not a test). Not proved: the general request limit and a store outage against the real Upstash service. The wiring in `trpc/context.ts` has no test. The order of the role check and the run counter was not tested by breaking it.
 
 ### Known gaps
 
 - Development and the live site share one database.
-- Rate limiting is implemented but off in production (no Upstash settings yet), so nothing is limited on the live site. API keys are not implemented.
+- Rate limiting is on in production and allows calls if the store fails. Preview deployments have no Upstash settings, so they are not limited. API keys are not implemented.
 - A run that was committed but never queued is re-sent by a 10 minute sweeper (`verify-outbox`). The sweeper's re-send has not been seen on the live site. Approval decisions have no outbox.
 - The restricted database role is created by hand, not by a migration.
