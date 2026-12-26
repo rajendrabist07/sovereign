@@ -74,5 +74,4 @@ export const LIVE_CLAIMS: Claim[] = [
 export const NEXT_ITEMS: string[] = [
   "API keys for starting runs from other systems",
   "A replay button for failed steps",
-  "Rate limiting switched on in production (built, not enabled yet)"
 ];
