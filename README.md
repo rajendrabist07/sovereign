@@ -5,6 +5,20 @@ Multi-tenant workflow automation with human approval gates, role-based access, a
 - Live: https://sovereign-saas-platform.vercel.app
 - CI: [![CI](https://github.com/rajendrabist07/sovereign/actions/workflows/ci.yml/badge.svg)](https://github.com/rajendrabist07/sovereign/actions/workflows/ci.yml)
 
+## Screenshots
+
+A run paused at an approval step:
+
+![Run waiting for approval](docs/screenshots/run-waiting.png)
+
+The pending decision:
+
+![Approvals page with Approve and Reject](docs/screenshots/approvals.png)
+
+The audit log, visible to admins:
+
+![Audit log](docs/screenshots/audit-log.png)
+
 ## What works
 
 - Sign-in and organisations with Clerk; each organisation is a tenant.
