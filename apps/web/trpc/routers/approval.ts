@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { approvalDecisionInputSchema, stepSchema } from "@sovereign/shared";
 import { inngest } from "../../inngest/client";
 import { APPROVAL_DECIDED_EVENT } from "../../lib/runs/approval";
+import { enqueueApproval, removeApprovalFromOutbox } from "../../lib/runs/outbox";
 import { writeAudit } from "../audit";
 import { adminProcedure, router, viewerProcedure } from "../init";
 
@@ -69,6 +70,7 @@ export const approvalRouter = router({
             cause
           });
         }
+        await removeApprovalFromOutbox(approval.id);
       };
 
       const claimed = await ctx.db.approval.updateMany({
@@ -88,6 +90,7 @@ export const approvalRouter = router({
           resourceId: approval.id,
           metadata: { decision: input.decision, runId: approval.runId }
         });
+        await enqueueApproval(ctx.db, { approvalId: approval.id, runId: approval.runId, tenantId });
         ctx.afterCommit(wakeRun);
         return { alreadyDecided: false as const, decision: input.decision };
       }

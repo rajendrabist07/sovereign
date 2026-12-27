@@ -1,4 +1,4 @@
-import { flushOutbox } from "../lib/runs/outbox";
+import { flushOutbox, outboxEvent } from "../lib/runs/outbox";
 import { inngest } from "./client";
 
 export const sweepOutbox = inngest.createFunction(
@@ -9,7 +9,7 @@ export const sweepOutbox = inngest.createFunction(
     return step.run("flush", async () => ({
       sent: await flushOutbox({
         minAgeMs: 60_000,
-        send: (data) => inngest.send({ name: "workflow/run.requested", data })
+        send: (message) => inngest.send(outboxEvent(message))
       })
     }));
   }
