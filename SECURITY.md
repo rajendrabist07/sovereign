@@ -11,9 +11,9 @@ Each claim below says which test covers it. "Not proved" lists what is not cover
 ### Tenant isolation
 
 - Claim: one organisation cannot read or change another organisation's data.
-- Exception: `outbox` (run id, tenant id, time) has no row level security, so the app role can read it across organisations. `verify-permissions` checks its columns and grants.
+- Exception: `outbox` (run id, tenant id, time) and `approval_outbox` (approval id, run id, tenant id, time) have no row level security, so the app role can read them across organisations. `verify-permissions` checks their columns and grants.
 - How: Postgres row level security is enabled and forced on every tenant table, and the app connects as a role that is not a superuser and cannot bypass it. The tenant id is set per transaction with `set_config(..., true)`.
-- Proved by: `verify-permissions` (33 checks: role attributes, RLS on and forced with a policy on every tenant table, rows hidden without a tenant set, rows of another tenant hidden); `verify-rbac` (tenant B gets zero rows and `NOT_FOUND` on get, update and delete of tenant A's workflow, and A's workflow is unchanged).
+- Proved by: `verify-permissions` (35 checks: role attributes, RLS on and forced with a policy on every tenant table, rows hidden without a tenant set, rows of another tenant hidden); `verify-rbac` (tenant B gets zero rows and `NOT_FOUND` on get, update and delete of tenant A's workflow, and A's workflow is unchanged).
 - Reproduced (before the run claim and outbox migrations): the 8 migrations plus the role SQL in the README were run on a throwaway local Postgres 17 with two seeded tenants, and all 31 permission checks passed.
 - Not proved: a second organisation signing in on the live site is supported by screenshots only, not by an explicit check. CI runs `verify-permissions` against a throwaway Postgres, not the live database. The database tests in `apps/web` are not run in CI.
 
@@ -81,5 +81,5 @@ Each claim below says which test covers it. "Not proved" lists what is not cover
 
 - Development and the live site share one database.
 - Rate limiting is on in production and allows calls if the store fails. Preview deployments have no Upstash settings, so they are not limited. API keys are not implemented.
-- A run that was committed but never queued is re-sent by a 10 minute sweeper (`verify-outbox`). The sweeper's re-send has not been seen on the live site. Approval decisions have no outbox.
+- A run start or approval decision that was committed but whose event could not be sent is re-sent by a 10 minute sweeper (`verify-outbox`). The sweeper's re-send has not been seen on the live site. An approval event sent before the run has started waiting is not covered.
 - The restricted database role is created by hand, not by a migration.

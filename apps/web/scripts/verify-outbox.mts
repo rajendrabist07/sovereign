@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma, withTenant } from "@sovereign/db";
-import { enqueueRun, flushOutbox, type RunMessage } from "../lib/runs/outbox";
+import { APPROVAL_DECIDED_EVENT } from "../lib/runs/approval";
+import { enqueueApproval, enqueueRun, flushOutbox, outboxEvent, type RunMessage } from "../lib/runs/outbox";
 import { createCaller } from "../trpc/routers/_app";
 import { inngest } from "../inngest/client";
 
@@ -54,6 +55,50 @@ try {
 
   await sweep(ok, later());
   check("nothing is sent twice", sent.length === 1);
+
+  const waiting = await newRun();
+  const approval = await withTenant(tenantId, async (tx) => {
+    const step = await tx.runStep.create({
+      data: { tenantId, runId: waiting.id, stepIndex: 0, type: "MANUAL_APPROVAL", status: "RUNNING" }
+    });
+    return tx.approval.create({ data: { tenantId, runId: waiting.id, stepId: step.id } });
+  });
+  inngest.send = (async () => { throw new Error("queue down"); }) as unknown as typeof inngest.send;
+  await admin.approval.decide({ approvalId: approval.id, decision: "APPROVED" }).catch(() => {});
+  const saved = await withTenant(tenantId, (tx) => tx.approval.findUnique({ where: { id: approval.id } }));
+  check("a decision is saved even when the wake-up fails", saved?.decision === "APPROVED");
+  sent.length = 0;
+  await sweep(ok, later());
+  const wake = sent[0] as (RunMessage & { approvalId?: string }) | undefined;
+  check(
+    "the next sweep sends the approval wake-up with its ids",
+    sent.length === 1 && wake?.approvalId === approval.id && wake?.runId === waiting.id && wake?.tenantId === tenantId
+  );
+
+  const approvalRows = (approvalId: string) => prisma.approvalOutbox.count({ where: { approvalId } });
+  check("a sent approval row is removed", (await approvalRows(approval.id)) === 0);
+  const event = wake ? outboxEvent(wake) : undefined;
+  check("an approval row becomes the approval event", event?.name === APPROVAL_DECIDED_EVENT && JSON.stringify(event.data) === JSON.stringify({ approvalId: approval.id, runId: waiting.id, tenantId }));
+  check("a run row becomes the run event", outboxEvent({ runId: run.id, tenantId }).name === "workflow/run.requested");
+
+  const other = await newRun();
+  const second = await withTenant(tenantId, async (tx) => {
+    const step = await tx.runStep.create({
+      data: { tenantId, runId: other.id, stepIndex: 0, type: "MANUAL_APPROVAL", status: "RUNNING" }
+    });
+    return tx.approval.create({ data: { tenantId, runId: other.id, stepId: step.id } });
+  });
+  await withTenant(tenantId, async (tx) => {
+    await enqueueApproval(tx, { approvalId: second.id, runId: other.id, tenantId });
+    throw new Error("rollback");
+  }).catch(() => {});
+  check("a rolled back decision leaves no approval row", (await approvalRows(second.id)) === 0);
+
+  let during = -1;
+  inngest.send = (async () => { during = await approvalRows(second.id); }) as unknown as typeof inngest.send;
+  await admin.approval.decide({ approvalId: second.id, decision: "APPROVED" });
+  check("decide has the row in place when it sends", during === 1);
+  check("decide removes the row after the send", (await approvalRows(second.id)) === 0);
 
   let seen = -1;
   let startedId = "";
