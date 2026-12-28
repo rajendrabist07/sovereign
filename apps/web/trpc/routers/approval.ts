@@ -90,7 +90,6 @@ export const approvalRouter = router({
           resourceId: approval.id,
           metadata: { decision: input.decision, runId: approval.runId }
         });
-        await enqueueApproval(ctx.db, { approvalId: approval.id, runId: approval.runId, tenantId });
         ctx.afterCommit(wakeRun);
         return { alreadyDecided: false as const, decision: input.decision };
       }
