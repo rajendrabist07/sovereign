@@ -114,3 +114,6 @@ jobs:
           VALUES ('ci-wa', 'ci-a', 'A', '{"steps":[]}', 'ci'), ('ci-wb', 'ci-b', 'B', '{"steps":[]}', 'ci');
           SQL
           pnpm --filter @sovereign/db run verify-permissions
+          pnpm --filter @sovereign/db run generate
+          touch apps/web/.env.local
+          pnpm --filter web run verify-fast
