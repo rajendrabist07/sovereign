@@ -50,6 +50,9 @@ jobs:
           pnpm run verify-agent-logic
           pnpm run verify-safe-fetch
           pnpm run verify-groq-adapter
+          pnpm run verify-llm-tool-extra
+          pnpm run verify-llm-fallback
+          pnpm run verify-llm-config
           pnpm run verify-error-text
           pnpm run verify-rate-limit
           pnpm run verify-rate-limit-trpc

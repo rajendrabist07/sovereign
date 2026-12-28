@@ -79,6 +79,7 @@ Each claim below says which test covers it. "Not proved" lists what is not cover
 
 ### Known gaps
 
+- Optional Gemini fallback for agent steps, off unless `LLM_FALLBACK=gemini` and `GEMINI_API_KEY` are both set (`GEMINI_MODEL` is optional). It takes over only when the first model call of a step fails with a temporary error or a long rate limit. On Google's free tier, prompts and answers may be used to improve its products and may be read by people, so use it with demo data only. It is not set on the live site and has been tested with a fake server only, not with the real Gemini API.
 - Development and the live site share one database.
 - Rate limiting is on in production and allows calls if the store fails. Preview deployments have no Upstash settings, so they are not limited. API keys are not implemented.
 - A run start or approval decision that was committed but whose event could not be sent is re-sent by a 10 minute sweeper (`verify-outbox`). The sweeper's re-send has not been seen on the live site. An approval event sent before the run has started waiting is not covered.

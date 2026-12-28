@@ -13,7 +13,13 @@ export type ToolSpec = {
 };
 
 /** `arguments` is the raw JSON text the model wrote; it is never trusted. */
-export type ToolCall = { id: string; name: string; arguments: string };
+export type ToolCall = {
+  id: string;
+  name: string;
+  arguments: string;
+  /** Opaque data some providers need back with the call. Never read, only returned. */
+  providerExtra?: unknown;
+};
 
 export type ChatMessage =
   | { role: "system"; content: string }
@@ -49,12 +55,15 @@ export class LlmProviderError extends Error {
   readonly retryable: boolean;
   /** How long the provider asked us to wait, when it said. */
   readonly retryAfterMs: number | null;
+  /** Not worth retrying here, but another provider could still answer. */
+  readonly tryFallback: boolean;
 
-  constructor(message: string, options: { retryable: boolean; retryAfterMs?: number | null }) {
+  constructor(message: string, options: { retryable: boolean; retryAfterMs?: number | null; tryFallback?: boolean }) {
     super(message);
     this.name = "LlmProviderError";
     this.retryable = options.retryable;
     this.retryAfterMs = options.retryAfterMs ?? null;
+    this.tryFallback = options.tryFallback ?? false;
   }
 }
 

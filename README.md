@@ -37,6 +37,7 @@ The audit log, visible to admins:
 - Rate limiting uses Upstash Redis and is on only where `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set (the live deployment has them). If the store fails, calls are allowed. On the live site the run-start limit has been seen to refuse a call; the general request limit has not been checked there.
 - The OWNER role is never assigned: Clerk `org:admin` maps to ADMIN, everything else to MEMBER.
 - The outbox covers run start and approval decisions: if the send fails, a 10 minute sweeper sends it again. It does not cover an event that is sent before the run has started waiting; that run waits until the 7 day timeout and then reads the saved decision, unless the decision is sent again. The sweeper has been seen completing on the live site, but not re-sending a missed event there.
+- Optional Gemini fallback for agent steps, off unless `LLM_FALLBACK=gemini` and `GEMINI_API_KEY` are both set (`GEMINI_MODEL` is optional). It takes over only when the first model call of a step fails with a temporary error or a long rate limit. On Google's free tier, prompts and answers may be used to improve its products and may be read by people, so use it with demo data only. It is not set on the live site and has been tested with a fake server only, not with the real Gemini API.
 - Development and the live site share one database.
 
 ## Architecture
@@ -81,8 +82,8 @@ GRANT SELECT, INSERT, DELETE ON TABLE approval_outbox TO app_user;
 
 Test scripts live in `apps/web/scripts` and `packages/db/scripts`.
 
-- Full chain (needs the dev stack), from the repo root: `pnpm run verify-stack verify`. One complete run: 36 scripts started, 662 checks passed, 0 failed (`verify-agent-run` is one of the 36, but it skips itself when `GROQ_API_KEY` is set, because it would call a real model, so its checks did not run). An earlier run stopped on a Prisma `P2028` transaction-start timeout; it was not reproduced, and the cause is not established.
-- Database-only subset, in `apps/web`: `pnpm run verify-fast` (603 checks passed in the last run).
+- Full chain (needs the dev stack), from the repo root: `pnpm run verify-stack verify`. One complete run: 39 scripts started, 680 checks passed, 0 failed (`verify-agent-run` is one of the 39, but it skips itself when `GROQ_API_KEY` is set, because it would call a real model, so its checks did not run). An earlier run stopped on a Prisma `P2028` transaction-start timeout; it was not reproduced, and the cause is not established.
+- Database-only subset, in `apps/web`: `pnpm run verify-fast` (621 checks passed in the last run).
 - Permission model, in `packages/db`: `pnpm run verify-permissions` (35 checks). On the live database it passes. The role SQL above and the first 8 migrations were also run on a throwaway local Postgres 17 with two seeded tenants, where all 31 checks passed. That was not run on Supabase from scratch.
 - CI runs typecheck, lint, the tests that need no database, and a build. A separate `database` job runs `pnpm run verify-permissions` against a throwaway Postgres 17 with two seeded tenants. The same job also runs `verify-fast` from `apps/web` against that database. The `apps/web` tests outside `verify-fast`, including the ones that need the dev stack, are not run in CI.
 
