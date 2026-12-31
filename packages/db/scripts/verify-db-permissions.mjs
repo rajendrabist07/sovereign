@@ -121,6 +121,18 @@ try {
     `without row level security: ${withoutRls.sort().join(", ")}`
   );
 
+  const decisionRule = (
+    await admin.query(
+      "SELECT pg_get_constraintdef(oid) AS def, convalidated FROM pg_constraint WHERE conrelid = 'public.approvals'::regclass AND conname = 'approvals_decision_check'"
+    )
+  ).rows[0];
+  check(
+    "approvals.decision accepts only APPROVED, REJECTED or empty",
+    decisionRule?.convalidated === true &&
+      decisionRule.def === "CHECK ((decision = ANY (ARRAY['APPROVED'::text, 'REJECTED'::text])))",
+    JSON.stringify(decisionRule ?? null)
+  );
+
   check(
     "audit_log: the runtime role can insert and read",
     (await priv("audit_log", "INSERT")) && (await priv("audit_log", "SELECT"))
