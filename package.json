@@ -14,8 +14,8 @@
     "verify-stack": "node scripts/verify-stack.mjs"
   },
   "keywords": [],
-  "author": "Rajendra Bist",
-  "license": "ISC",
+  "license": "MIT",
+  "private": true,
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
