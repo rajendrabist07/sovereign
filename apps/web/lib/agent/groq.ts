@@ -26,7 +26,7 @@ const MSG_UNREADABLE = "The AI provider sent an answer that could not be underst
 export type GroqOptions = {
   apiKey: string;
   model?: string;
-  /** For tests only: never read from the environment, or a key could be sent anywhere. */
+  /** A constant in code or a test: never read from the environment, or a key could be sent anywhere. */
   baseUrl?: string;
   maxOutputTokens?: number;
   timeoutMs?: number;
@@ -43,7 +43,8 @@ const responseSchema = z.object({
             .array(
               z.object({
                 id: z.string(),
-                function: z.object({ name: z.string(), arguments: z.string() })
+                function: z.object({ name: z.string(), arguments: z.string() }),
+                extra_content: z.unknown().optional()
               })
             )
             .nullable()
@@ -71,7 +72,8 @@ function toApiMessage(message: ChatMessage) {
               tool_calls: message.toolCalls.map((call) => ({
                 id: call.id,
                 type: "function",
-                function: { name: call.name, arguments: call.arguments }
+                function: { name: call.name, arguments: call.arguments },
+                ...(call.providerExtra !== undefined ? { extra_content: call.providerExtra } : {})
               }))
             }
           : {})
@@ -89,7 +91,8 @@ function classify(status: number, retryAfterMs: number | null): LlmProviderError
   if (status === 429) {
     if (retryAfterMs !== null && retryAfterMs > MAX_RETRY_WAIT_MS) {
       return new LlmProviderError("The AI provider's rate limit is used up for now, try again later", {
-        retryable: false
+        retryable: false,
+        tryFallback: true
       });
     }
     return new LlmProviderError("The AI provider is rate limited", {
@@ -227,7 +230,8 @@ export function createGroqClient(options: GroqOptions): LlmClient {
         toolCalls: (message.tool_calls ?? []).map((call) => ({
           id: call.id,
           name: call.function.name,
-          arguments: call.function.arguments
+          arguments: call.function.arguments,
+          ...(call.extra_content !== undefined ? { providerExtra: call.extra_content } : {})
         })),
         usage: {
           promptTokens: parsed.data.usage.prompt_tokens,
