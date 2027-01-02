@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Button } from "@/components/button";
 import { controlClass, Field } from "@/components/field";
 import { ListEmpty, ListError, ListSkeleton } from "@/components/list-states";
+import { ListInlineError } from "@/components/list-inline-error";
+import { listView } from "@/lib/list-view";
 import { actionLabel, actorLabel, metadataSummary, resourceHref, resourceLabel } from "@/lib/audit-format";
 import { friendlyMessage } from "@/lib/errors";
 import { formatRelative } from "@/lib/format";
@@ -72,9 +74,15 @@ export function AuditLog() {
   );
 
   let body: React.ReactNode;
-  if (entries.isPending) {
+  const view = listView({
+    hasData: entries.data !== undefined,
+    isError: entries.isError,
+    isFetchNextPageError: entries.isFetchNextPageError,
+    errorCode: entries.error?.data?.code
+  });
+  if (view === "pending") {
     body = <ListSkeleton />;
-  } else if (entries.isError) {
+  } else if (view === "error" || !entries.data) {
     body = (
       <ListError
         title="Couldn't load the audit log."
@@ -84,7 +92,7 @@ export function AuditLog() {
     );
   } else {
     const items = entries.data.pages.flatMap((page) => page.items);
-    body =
+    const list =
       items.length === 0 ? (
         <ListEmpty title="No entries" hint="Nothing matches these filters yet." />
       ) : (
@@ -117,13 +125,25 @@ export function AuditLog() {
               );
             })}
           </ul>
-          {entries.hasNextPage && (
+          {entries.hasNextPage && view === "ready" && (
             <Button variant="quiet" onClick={() => entries.fetchNextPage()} disabled={entries.isFetchingNextPage}>
               {entries.isFetchingNextPage ? "Loading" : "Load more"}
             </Button>
           )}
         </div>
       );
+    body = (
+      <div className="space-y-4">
+        {list}
+        {(view === "next-page-error" || view === "refresh-error") && (
+          <ListInlineError
+            message={friendlyMessage(entries.error)}
+            retrying={entries.isFetching}
+            onRetry={() => (view === "next-page-error" ? entries.fetchNextPage() : entries.refetch())}
+          />
+        )}
+      </div>
+    );
   }
 
   return (
