@@ -3,6 +3,8 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Button } from "@/components/button";
 import { ListEmpty, ListError, ListSkeleton } from "@/components/list-states";
+import { ListInlineError } from "@/components/list-inline-error";
+import { listView } from "@/lib/list-view";
 import { friendlyMessage } from "@/lib/errors";
 import { RunRows } from "@/components/run-rows";
 import { pollDelay, youngestActiveAge } from "@/lib/polling";
@@ -26,8 +28,14 @@ export function RunHistory() {
       )
   });
 
-  if (runs.isPending) return <ListSkeleton />;
-  if (runs.isError) {
+  const view = listView({
+    hasData: runs.data !== undefined,
+    isError: runs.isError,
+    isFetchNextPageError: runs.isFetchNextPageError,
+    errorCode: runs.error?.data?.code
+  });
+  if (view === "pending") return <ListSkeleton />;
+  if (view === "error" || !runs.data) {
     return (
       <ListError
         title="Couldn't load runs."
@@ -38,24 +46,23 @@ export function RunHistory() {
   }
 
   const items = runs.data.pages.flatMap((page) => page.items);
-  if (items.length === 0) {
-    return (
-      <ListEmpty
-        title="No runs yet"
-        hint="Start a workflow and its run shows up here."
-      />
-    );
-  }
 
   return (
     <div className="space-y-4">
-      <RunRows runs={items} />
-      {runs.hasNextPage && (
-        <Button
-          variant="quiet"
-          onClick={() => runs.fetchNextPage()}
-          disabled={runs.isFetchingNextPage}
-        >
+      {items.length === 0 ? (
+        <ListEmpty title="No runs yet" hint="Start a workflow and its run shows up here." />
+      ) : (
+        <RunRows runs={items} />
+      )}
+      {(view === "next-page-error" || view === "refresh-error") && (
+        <ListInlineError
+          message={friendlyMessage(runs.error)}
+          retrying={runs.isFetching}
+          onRetry={() => (view === "next-page-error" ? runs.fetchNextPage() : runs.refetch())}
+        />
+      )}
+      {runs.hasNextPage && view === "ready" && (
+        <Button variant="quiet" onClick={() => runs.fetchNextPage()} disabled={runs.isFetchingNextPage}>
           {runs.isFetchingNextPage ? "Loading" : "Load more"}
         </Button>
       )}

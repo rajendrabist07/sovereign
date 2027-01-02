@@ -82,8 +82,8 @@ GRANT SELECT, INSERT, DELETE ON TABLE approval_outbox TO app_user;
 
 Test scripts live in `apps/web/scripts` and `packages/db/scripts`.
 
-- Full chain (needs the dev stack), from the repo root: `pnpm run verify-stack verify`. One complete run: 39 scripts started, 680 checks passed, 0 failed (`verify-agent-run` is one of the 39, but it skips itself when `GROQ_API_KEY` is set, because it would call a real model, so its checks did not run). An earlier run stopped on a Prisma `P2028` transaction-start timeout; it was not reproduced, and the cause is not established.
-- Database-only subset, in `apps/web`: `pnpm run verify-fast` (621 checks passed in the last run).
+- Full chain (needs the dev stack), from the repo root: `pnpm run verify-stack verify`. One complete run: 40 scripts started, 687 checks passed, 0 failed (`verify-agent-run` is one of the 40, but it skips itself when `GROQ_API_KEY` is set, because it would call a real model, so its checks did not run). An earlier run stopped on a Prisma `P2028` transaction-start timeout; it was not reproduced, and the cause is not established.
+- Database-only subset, in `apps/web`: `pnpm run verify-fast` (628 checks passed in the last run).
 - Permission model, in `packages/db`: `pnpm run verify-permissions` (36 checks). On the live database it passes. The role SQL above and the first 8 migrations were also run on a throwaway local Postgres 17 with two seeded tenants, where all 31 checks passed. That was not run on Supabase from scratch.
 - CI runs typecheck, lint, the tests that need no database, and a build. A separate `database` job runs `pnpm run verify-permissions` against a throwaway Postgres 17 with two seeded tenants. The same job also runs `verify-fast` from `apps/web` against that database. The `apps/web` tests outside `verify-fast`, including the ones that need the dev stack, are not run in CI.
 

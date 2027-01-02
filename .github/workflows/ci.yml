@@ -59,6 +59,8 @@ jobs:
           pnpm run verify-rate-limit-upstash
           pnpm run verify-rate-limit-config
           pnpm run verify-audit-format
+          pnpm run verify-list-view
+          pnpm run verify-list-view
           pnpm run verify-public-url
           pnpm run verify-public-routes
           pnpm run verify-site-url
